@@ -1,0 +1,1 @@
+"""Configurations partagées du projet."""
