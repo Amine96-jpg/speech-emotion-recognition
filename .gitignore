@@ -41,3 +41,14 @@ mlruns/
 *.key
 *.pem
 secrets/
+# Dossiers utilisés sur l'ICE
+models/
+checkpoints/
+logs/
+data/raw/
+data/processed/
+
+# Fichiers de soumission de tâches
+*.out
+*.err
+slurm-*.out
