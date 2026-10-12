@@ -18,8 +18,8 @@ data/
 │   ├── ravdess/
 │   └── listen/
 │
-├── crema_d_metadata.csv
 └── crema_d_splits.csv
+└── noise_splits.csv
 ~~~
 
 ## Rôle des jeux de données
