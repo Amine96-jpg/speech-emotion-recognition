@@ -11,4 +11,5 @@ kagglehub
 tqdm
 torch
 torchaudio
-
+torchcodec
+transformers

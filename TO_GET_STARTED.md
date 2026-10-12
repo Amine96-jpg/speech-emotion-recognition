@@ -10,7 +10,13 @@ Ouvrez votre terminal à la racine du projet et exécutez la commande suivante :
 python -m venv .env
 ```
 
-### 2. Activer l'environnement virtuel
+### 2. Activer arrow
+Il faut activer arrow avant d'activer l'environnement virtuel à chaque séance : 
+```bash
+module load gcc arrow/
+```
+
+### 3. Activer l'environnement virtuel
 Activez l'environnement avec la commande correspondante à votre système :
 
 * **Sur macOS / Linux :**
@@ -18,13 +24,19 @@ Activez l'environnement avec la commande correspondante à votre système :
   source .env/bin/activate
   ```
 
-### 3. Installer les dépendances
+### 4. Installer les dépendances
 Installez les bibliothèques requises listées dans le fichier de configuration :
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Télécharger les données
+### 5. Créer un Jupyter Kernel
+Créer un Jupyter Kernel basé sur l'environnement virtuel Python à l'aide de la commande suivante : 
+```bash
+ipython kernel install --user --name=venv
+```
+
+### 6. Télécharger les données
 Une fois l'environnement prêt, vous pouvez exécuter les scripts pour télécharger les données en ouvrant et en exécutant le notebook situé dans :
 ```text
 notebooks/data.ipynb
