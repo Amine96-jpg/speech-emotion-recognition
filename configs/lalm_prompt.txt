@@ -6,5 +6,4 @@ anger, disgust, fear, happy, neutral, sad.
 Ces étiquettes correspondent respectivement à :
 colère, dégoût, peur, joie, neutre, tristesse.
 
-Réponds uniquement avec l’étiquette choisie en anglais, en minuscules.
-N’ajoute aucune explication ni aucun autre texte.
+
