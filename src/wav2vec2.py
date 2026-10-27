@@ -1,0 +1,240 @@
+#!/usr/bin/env python
+# coding: utf-8
+import torch
+import pandas as pd
+import random
+import numpy as np
+import argparse
+
+from sklearn.metrics import accuracy_score, f1_score, classification_report, confusion_matrix
+
+from transformers import Wav2Vec2Processor, AutoModelForAudioClassification, TrainingArguments, Trainer, EarlyStoppingCallback
+from torch.utils.data import Dataset, DataLoader
+import torchaudio
+
+import soundfile
+
+import wandb
+
+import sys
+from pathlib import Path
+
+try:
+    base_dir = Path(__file__).resolve().parent
+except NameError:
+    base_dir = Path.cwd()
+
+sys.path.append(str(base_dir.parent))
+
+from configs.labels import LABEL_TO_ID, ID_TO_LABEL, NUM_LABELS
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+
+def get_args():
+    parser = argparse.ArgumentParser(description="Wav2Vec2")
+
+    # Training
+    parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--batch_size", type=int, default=4)
+    parser.add_argument("--lr", type=float, default=1e-5)
+    parser.add_argument("--weight_decay", type=float, default=1e-5)
+    parser.add_argument("--num_workers", type=int, default=4)
+    parser.add_argument("--seed", type=int, default=42)
+
+    # WandB
+    parser.add_argument("--wandb_project", type=str, default="emotion-recognition")
+    parser.add_argument("--wandb_run_name", type=str, default="Wav2Vec2")
+    parser.add_argument("--no_wandb", action="store_true", default=False)
+
+    return parser.parse_args()
+
+
+
+class CremaDDataset(Dataset):
+    def __init__(self, df, df_noise, processor):
+        self.df = df.reset_index(drop=True)
+        self.df_noise = df_noise
+        self.processor = processor
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, idx):
+        row = self.df.iloc[idx]
+
+        filepath = row["filepath"]
+        label = LABEL_TO_ID[row["label"]]
+
+        waveform, _ = soundfile.read(filepath)
+
+        random_noise = random.randint(0, len(self.df_noise) -1)
+        filepath_noise = self.df_noise.iloc[random_noise]["filepath"]
+        waveform_noise, _ = soundfile.read(filepath_noise)
+
+        random_strength = random.random()
+
+        waveform += waveform_noise * random_strength
+
+        out = self.processor(
+        waveform, 
+        sampling_rate=self.processor.feature_extractor.sampling_rate, 
+        max_length=16000 * 3, 
+        truncation=True
+        )
+
+        return {
+            "input_values": out["input_values"][0],
+            "labels": label
+        }
+
+
+def compute_metrics(eval_pred):
+    predictions, labels = eval_pred
+    predictions = np.argmax(predictions, axis=1)
+
+    acc = accuracy_score(labels, predictions)
+    f1 = f1_score(labels, predictions, average="weighted")
+
+    return {
+        "accuracy": acc,
+        "f1": f1
+    }
+
+
+def test_metrics(predictions_output):
+    print("Test Metrics:", predictions_output.metrics)
+    
+    logits = predictions_output.predictions
+    true_labels = predictions_output.label_ids
+    
+    pred_labels = np.argmax(logits, axis=1)
+    
+    print("\nClassification Report:")
+    print(classification_report(true_labels, pred_labels, target_names=list(ID_TO_LABEL.values())))
+    
+    cm = confusion_matrix(true_labels, pred_labels)
+    
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(
+        cm, 
+        annot=True, 
+        fmt="d",
+        xticklabels=list(ID_TO_LABEL.values()),
+        yticklabels=list(ID_TO_LABEL.values())
+    )
+    plt.xlabel("Prédiction", fontsize=12)
+    plt.ylabel("Réalité", fontsize=12)
+    plt.title("Matrice de confusion - Word2Vec2 CremaD", fontsize=14)
+    plt.tight_layout()
+    
+    plt.savefig("../results/confusion_matrix_wav2vec2.png", dpi=300)
+    plt.show()
+
+
+def main():
+    args = get_args()
+
+    # Seeds
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+
+    # Device
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
+    # Processor
+    MODEL_ID = "jonatasgrosman/wav2vec2-large-xlsr-53-english"
+    processor = Wav2Vec2Processor.from_pretrained(MODEL_ID)
+
+    # Datasets
+    df_crema_d = pd.read_csv("../data/crema_d_splits.csv")
+    df_noise = pd.read_csv("../data/noise_splits.csv")
+    
+    df_crema_d_train = df_crema_d[df_crema_d['split'] == 'train']
+    df_crema_d_val = df_crema_d[df_crema_d['split'] == 'val']
+    df_crema_d_test = df_crema_d[df_crema_d['split'] == 'test']
+    
+    df_noise_train = df_noise[df_noise['split'] == 'train']
+    df_noise_val = df_noise[df_noise['split'] == 'val']
+    df_noise_test = df_noise[df_noise['split'] == 'test']
+
+    train_dataset = CremaDDataset(df_crema_d_train, df_noise_train, processor)
+    val_dataset = CremaDDataset(df_crema_d_val, df_noise_val, processor)
+    test_dataset = CremaDDataset(df_crema_d_test, df_noise_test, processor)
+
+    # DataLoaders
+    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=True)
+    val_loader = DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=True)
+    test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=True)
+
+    # Model
+    model = AutoModelForAudioClassification.from_pretrained(
+        MODEL_ID,
+        num_labels=NUM_LABELS,
+        id2label=ID_TO_LABEL,
+        label2id=LABEL_TO_ID
+    )
+    model.freeze_feature_encoder()
+    model.to(device)
+
+    # Callbacks
+    early_stop_cb = EarlyStoppingCallback(early_stopping_patience = 3)
+
+    # Initiliaze WandB
+    if not args.no_wandb:
+        wandb.init(
+            project=args.wandb_project,
+            name=args.wandb_run_name,
+            config=vars(args)
+        )
+    
+    # Training arguments
+    training_args = TrainingArguments(
+        output_dir = "../models/Wav2Vec2",
+    
+        learning_rate=args.lr,
+        num_train_epochs=args.epochs,
+        lr_scheduler_type="cosine",
+        warmup_steps=500,
+        weight_decay = args.weight_decay,
+    
+        per_device_train_batch_size=4,
+        gradient_accumulation_steps=4,
+    
+        bf16=True, 
+        
+        eval_strategy="epoch",
+        save_strategy="epoch",
+        load_best_model_at_end=True,
+        metric_for_best_model="accuracy",
+        greater_is_better=True,
+        logging_steps=50,
+        report_to="wandb" if not args.no_wandb else "none",
+        run_name=args.wandb_run_name,
+    )
+
+
+    # Trainer
+    trainer = Trainer(
+        model=model,
+        args=training_args,
+        train_dataset=train_dataset,
+        eval_dataset=val_dataset,
+        compute_metrics=compute_metrics,
+        callbacks = [early_stop_cb],
+    )
+    trainer.train()
+
+    # Test
+    predictions_output = trainer.predict(test_dataset)
+    test_metrics(predictions_output)
+
+    if not args.no_wandb:
+        wandb.finish()
+    print("\nDone!")
+
+
+if __name__ == "__main__":
+    main()

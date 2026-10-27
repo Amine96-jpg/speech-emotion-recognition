@@ -1,0 +1,19 @@
+program: src/wav2vec2.py
+method: bayes
+metric:
+  name: eval/accuracy
+  goal: maximize
+
+parameters:
+  lr:
+    min: 1.0e-6
+    max: 1.0e-4
+  batch_size:
+    values: [2, 4, 8]
+  weight_decay:
+    values: [0.0, 1.0e-5, 1.0e-4, 1.0e-3]
+
+command:
+  - python
+  - src/wav2vec2.py
+  - ${args}

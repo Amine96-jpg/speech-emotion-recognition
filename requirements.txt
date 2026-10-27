@@ -13,3 +13,4 @@ torch
 torchaudio
 torchcodec
 transformers
+accelerate>=1.1.0

@@ -38,3 +38,5 @@ FRENCH_LABELS = {
     "neutral": "neutre",
     "sad": "tristesse",
 }
+
+NUM_LABELS = 6
