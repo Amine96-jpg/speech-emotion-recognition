@@ -1,20 +1,15 @@
 """
 Vérification des réponses textuelles du modèle audio-langage.
 
-Les réponses doivent contenir exactement une des six étiquettes.
-La réponse brute est conservée pour permettre l'analyse des erreurs.
+La réponse doit contenir exactement une des six étiquettes attendues.
+La réponse brute est conservée pour analyser les erreurs.
 """
 
 from configs.labels import LABEL_TO_ID
 
 
 def verifier_reponse(reponse_brute: str) -> dict:
-    """
-    Vérifie une réponse après suppression des espaces extérieurs.
-
-    Les explications, synonymes et réponses multiples sont considérés
-    comme invalides. Ils ne sont pas convertis automatiquement.
-    """
+    """Vérifie une réponse après suppression des espaces extérieurs."""
     etiquette = reponse_brute.strip()
     est_valide = etiquette in LABEL_TO_ID
 
@@ -38,5 +33,4 @@ if __name__ == "__main__":
     ]
 
     for exemple in exemples:
-        resultat = verifier_reponse(exemple)
-        print(resultat)
+        print(verifier_reponse(exemple))
