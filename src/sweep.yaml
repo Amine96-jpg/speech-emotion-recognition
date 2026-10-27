@@ -1,4 +1,4 @@
-program: src/wav2vec2.py
+program: wav2vec2.py
 method: bayes
 metric:
   name: eval/accuracy
@@ -15,5 +15,5 @@ parameters:
 
 command:
   - python
-  - src/wav2vec2.py
+  - wav2vec2.py
   - ${args}
