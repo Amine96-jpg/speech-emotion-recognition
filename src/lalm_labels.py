@@ -1,17 +1,42 @@
 """
 Vérification des réponses textuelles du modèle audio-langage.
-
-La réponse doit contenir exactement une des six étiquettes attendues.
-La réponse brute est conservée pour analyser les erreurs.
 """
+
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from configs.labels import LABEL_TO_ID
 
 
+# Variantes lexicales acceptées
+NORMALISATION = {
+    "anger": "anger",
+    "angry": "anger",
+    "disgust": "disgust",
+    "disgusted": "disgust",
+    "fear": "fear",
+    "fearful": "fear",
+    "happy": "happy",
+    "happiness": "happy",
+    "neutral": "neutral",
+    "sad": "sad",
+    "sadness": "sad",
+}
+
+
 def verifier_reponse(reponse_brute: str) -> dict:
-    """Vérifie une réponse après suppression des espaces extérieurs."""
-    etiquette = reponse_brute.strip()
-    est_valide = etiquette in LABEL_TO_ID
+    """Normalise et vérifie la réponse du modèle."""
+
+    reponse_normalisee = reponse_brute.strip().lower()
+
+    etiquette = NORMALISATION.get(reponse_normalisee)
+
+    est_valide = etiquette in LABEL_TO_ID if etiquette else False
 
     return {
         "reponse_brute": reponse_brute,
@@ -19,18 +44,3 @@ def verifier_reponse(reponse_brute: str) -> dict:
         "label_id": LABEL_TO_ID[etiquette] if est_valide else None,
         "sortie_valide": est_valide,
     }
-
-
-if __name__ == "__main__":
-    exemples = [
-        "happy",
-        " anger \n",
-        "joie",
-        "Happy",
-        "L'émotion est sad.",
-        "anger ou fear",
-        "",
-    ]
-
-    for exemple in exemples:
-        print(verifier_reponse(exemple))
