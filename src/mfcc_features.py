@@ -6,15 +6,16 @@ N_MFCC = 13
 
 def extract_features(audio_path):
     # Load audio: mono, 16 kHz
-    y, sr = librosa.load(audio_path, sr=SR, mono=True)
+    y, sr = librosa.load(audio_path, sr=None, mono=False)
 
-    if len(y) == 0:
-        raise ValueError(f"Empty audio: {audio_path}")
+    if sr != SR:
+        raise ValueError(f"Expected {SR} Hz, got {sr}")
 
-    # Peak normalization
-    peak = np.max(np.abs(y))
-    if peak > 0:
-        y = y / peak
+    if y.ndim != 1:
+        raise ValueError("Expected mono audio")
+
+    if len(y) != 48000:
+        raise ValueError(f"Expected 48000 samples, got {len(y)}")
 
     # MFCC coefficients
     mfcc = librosa.feature.mfcc(

@@ -3337,7 +3337,7 @@
 3335,../data/preprocessed/crema-d/1036_TSI_NEU_XX.wav,NEU,1036,1036_TSI_NEU_XX.wav,neutral,test
 3336,../data/preprocessed/crema-d/1064_WSI_ANG_XX.wav,ANG,1064,1064_WSI_ANG_XX.wav,anger,train
 3337,../data/preprocessed/crema-d/1017_ITH_HAP_XX.wav,HAP,1017,1017_ITH_HAP_XX.wav,happy,train
-3338,../data/preprocessed/crema-d/1040_ITH_SAD_X.wav,SAD,1040,1040_ITH_SAD_X.wav,sad,train
+3338,../data/preprocessed/crema-d/1040_ITH_SAD_XX.wav,SAD,1040,1040_ITH_SAD_XX.wav,sad,train
 3339,../data/preprocessed/crema-d/1060_ITH_SAD_XX.wav,SAD,1060,1060_ITH_SAD_XX.wav,sad,train
 3340,../data/preprocessed/crema-d/1012_TIE_DIS_XX.wav,DIS,1012,1012_TIE_DIS_XX.wav,disgust,train
 3341,../data/preprocessed/crema-d/1088_IWL_SAD_XX.wav,SAD,1088,1088_IWL_SAD_XX.wav,sad,val

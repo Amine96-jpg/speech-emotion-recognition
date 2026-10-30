@@ -59,7 +59,7 @@ for _, row in df.iterrows():
     features = extract_features(path)
 
     X.append(features)
-    y.append(row["emotion"])
+    y.append(row["label"])
     splits.append(row["split"])
 
 X = np.asarray(X)
@@ -81,6 +81,7 @@ y_test = y[splits == "test"]
 
 
 # 5. Train SVM
+# TODO: grille pour choisir le meilleur paire de C/gamma
 model = make_pipeline(
     StandardScaler(),
     SVC(

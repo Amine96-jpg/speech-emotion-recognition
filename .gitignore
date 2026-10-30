@@ -17,7 +17,7 @@ Thumbs.db
 
 # Données audio et jeux de données bruts
 data/raw/
-data/processed/
+data/preprocessed/
 *.wav
 *.mp3
 *.flac
@@ -47,7 +47,7 @@ models/
 checkpoints/
 logs/
 data/raw/
-data/processed/
+data/preprocessed/
 
 # Fichiers de soumission de tâches
 *.out
