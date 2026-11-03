@@ -36,10 +36,10 @@ def get_args():
     parser = argparse.ArgumentParser(description="Wav2Vec2")
 
     # Training
-    parser.add_argument("--epochs", type=int, default=10)
-    parser.add_argument("--batch_size", type=int, default=4)
-    parser.add_argument("--lr", type=float, default=1e-5)
-    parser.add_argument("--weight_decay", type=float, default=1e-5)
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--batch_size", type=int, default=8)
+    parser.add_argument("--lr", type=float, default=2e-5)
+    parser.add_argument("--weight_decay", type=float, default=0)
     parser.add_argument("--num_workers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
 
@@ -103,7 +103,7 @@ def compute_metrics(eval_pred):
     }
 
 
-def test_metrics(predictions_output):
+def test_metrics(predictions_output, seen):
     print("Test Metrics:", predictions_output.metrics)
     
     logits = predictions_output.predictions
@@ -126,10 +126,16 @@ def test_metrics(predictions_output):
     )
     plt.xlabel("Prédiction", fontsize=12)
     plt.ylabel("Réalité", fontsize=12)
-    plt.title("Matrice de confusion - Word2Vec2 CremaD", fontsize=14)
+    if seen : 
+        plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit vu", fontsize=14)
+    else : 
+        plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit non-vu", fontsize=14)
     plt.tight_layout()
-    
-    plt.savefig("../results/confusion_matrix_wav2vec2.png", dpi=300)
+
+    if seen : 
+        plt.savefig("../results/confusion_matrix_wav2vec2_seen.png", dpi=300)
+    else : 
+        plt.savefig("../results/confusion_matrix_wav2vec2_unseen.png", dpi=300)
     plt.show()
 
 
@@ -162,12 +168,8 @@ def main():
 
     train_dataset = CremaDDataset(df_crema_d_train, df_noise_train, processor)
     val_dataset = CremaDDataset(df_crema_d_val, df_noise_val, processor)
-    test_dataset = CremaDDataset(df_crema_d_test, df_noise_test, processor)
-
-    # DataLoaders
-    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=True)
-    val_loader = DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=True)
-    test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=True)
+    test_unseen_dataset = CremaDDataset(df_crema_d_test, df_noise_test, processor)
+    test_seen_dataset = CremaDDataset(df_crema_d_test, df_noise_train, processor)
 
     # Model
     model = AutoModelForAudioClassification.from_pretrained(
@@ -200,13 +202,14 @@ def main():
         warmup_steps=500,
         weight_decay = args.weight_decay,
     
-        per_device_train_batch_size=4,
+        per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=4,
     
         bf16=True, 
         
         eval_strategy="epoch",
-        save_strategy="epoch",
+        save_strategy="best",
+        save_total_limit=2,
         load_best_model_at_end=True,
         metric_for_best_model="accuracy",
         greater_is_better=True,
@@ -228,8 +231,10 @@ def main():
     trainer.train()
 
     # Test
-    predictions_output = trainer.predict(test_dataset)
-    test_metrics(predictions_output)
+    predictions_output = trainer.predict(test_seen_dataset)
+    test_metrics(predictions_output, seen=True)
+    predictions_output = trainer.predict(test_unseen_dataset)
+    test_metrics(predictions_output, seen=False)
 
     if not args.no_wandb:
         wandb.finish()
