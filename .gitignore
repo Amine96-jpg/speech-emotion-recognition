@@ -22,6 +22,8 @@ data/preprocessed/
 *.mp3
 *.flac
 *.ogg
+# Extracted features cache
+data/features/
 
 # Modèles et fichiers volumineux
 models/

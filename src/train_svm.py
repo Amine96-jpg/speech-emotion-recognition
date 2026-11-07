@@ -45,26 +45,40 @@ assert groups["val"].isdisjoint(groups["test"])
 
 
 # 3. Extract MFCC + acoustic features
-X = []
-y = []
-splits = []
+CACHE_PATH = ROOT / "data" / "features" / "mfcc_cache.npz"
+CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-for _, row in df.iterrows():
-    # Paths in CSV are relative to the data directory
-    path = (CSV_PATH.parent / row["filepath"]).resolve()
+if CACHE_PATH.exists():
+    cache = joblib.load(CACHE_PATH)
+    X = cache["x"]
+    y = cache["y"]
+    splits = cache["splits"]
 
-    if not path.is_file():
-        raise FileNotFoundError(f"Missing audio: {path}")
+    print("Loaded features from cache.")
+else:
+    X = []
+    y = []
+    splits = []
 
-    features = extract_features(path)
+    for _, row in df.iterrows():
+        # Paths in CSV are relative to the data directory
+        path = (CSV_PATH.parent / row["filepath"]).resolve()
 
-    X.append(features)
-    y.append(row["label"])
-    splits.append(row["split"])
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing audio: {path}")
 
-X = np.asarray(X)
-y = np.asarray(y)
-splits = np.asarray(splits)
+        features = extract_features(path)
+
+        X.append(features)
+        y.append(row["label"])
+        splits.append(row["split"])
+
+    X = np.asarray(X)
+    y = np.asarray(y)
+    splits = np.asarray(splits)
+
+    np.savez_compressed(CACHE_PATH, x=X, y=y, splits=splits)
+    print("Features extracted and saved.")
 
 print("Feature matrix shape:", X.shape)
 
@@ -81,29 +95,45 @@ y_test = y[splits == "test"]
 
 
 # 5. Train SVM
-# TODO: grille pour choisir le meilleur paire de C/gamma
-model = make_pipeline(
-    StandardScaler(),
-    SVC(
-        kernel="rbf",
-        C=1.0,
-        gamma="scale"
-    )
-)
+best_score = -1
+best_model = None
+best_params = None
 
-model.fit(X_train, y_train)
+C_values = [0.1, 1, 10, 100]
+gamma_values = [0.001, 0.01, 0.1, 1]
 
+for C in C_values:
+    for gamma in gamma_values:
+        model = make_pipeline(
+            StandardScaler(),
+            SVC(
+                kernel="rbf",
+                C=C,
+                gamma=gamma
+            )
+        )
+
+        model.fit(X_train, y_train)
+        predictions = model.predict(X_val)
+        score = f1_score(y_val, predictions, average="macro")
+        if score > best_score:
+            best_score = score
+            best_model = model
+            best_params = (C, gamma)
+
+print("Best params:", best_params)
+print("Best Validation Macro-F1:", best_score)
 
 # 6. Evaluation
 for name, X_eval, y_eval in [
     ("Validation", X_val, y_val),
     ("Test", X_test, y_test)
 ]:
-    prediction = model.predict(X_eval)
+    predictions = best_model.predict(X_eval)
 
-    accuracy = accuracy_score(y_eval, prediction)
+    accuracy = accuracy_score(y_eval, predictions)
     macro_f1 = f1_score(
-        y_eval, prediction,
+        y_eval, predictions,
         labels=EMOTIONS,
         average="macro",
         zero_division=0
@@ -114,7 +144,7 @@ for name, X_eval, y_eval in [
     print("Macro-F1:", macro_f1)
 
     print(classification_report(
-        y_eval, prediction,
+        y_eval, predictions,
         labels=EMOTIONS,
         zero_division=0
     ))
@@ -122,7 +152,7 @@ for name, X_eval, y_eval in [
 
 # 7. Confusion matrix
 ConfusionMatrixDisplay.from_estimator(
-    model,
+    best_model,
     X_test,
     y_test,
     labels=EMOTIONS,
@@ -135,6 +165,6 @@ plt.close()
 
 
 # 8. Save model
-joblib.dump(model, RESULTS / "svm_model.joblib")
+joblib.dump(best_model, RESULTS / "svm_model.joblib")
 
 print("\nModel saved successfully.")
