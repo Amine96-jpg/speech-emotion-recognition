@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import numpy as np
@@ -21,19 +20,26 @@ from src.mfcc_features import extract_features
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CSV_PATH = ROOT / "data" / "crema_d_splits.csv"
+DATA = ROOT / "data"
+
 RESULTS = ROOT / "results" / "mfcc_svm"
 RESULTS.mkdir(parents=True, exist_ok=True)
 
+CACHE_DIR = DATA / "features"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-# 1. Load the existing metadata
+CSV_PATH = DATA / "crema_d_splits.csv"
+PAIRINGS = DATA / "pairings"
+NOISE_CSV = DATA / "noise_splits.csv"
+
+# Load the existing metadata
 df = pd.read_csv(CSV_PATH)
 
 print("Number of samples:", len(df))
 print(df["split"].value_counts())
 
 
-# 2. Verify speaker-disjoint split
+# Verify speaker-disjoint split
 groups = {
     split: set(df.loc[df["split"] == split, "speaker_id"])
     for split in ["train", "val", "test"]
@@ -43,128 +49,211 @@ assert groups["train"].isdisjoint(groups["val"])
 assert groups["train"].isdisjoint(groups["test"])
 assert groups["val"].isdisjoint(groups["test"])
 
+class Train_SVM():
+    def __init__(self, mode="no_noise"):
+        assert mode in ["no_noise", "noise"]
 
-# 3. Extract MFCC + acoustic features
-CACHE_PATH = ROOT / "data" / "features" / "mfcc_cache.npz"
-CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        self.mode = mode
+        self.best_model = None
 
-if CACHE_PATH.exists():
-    cache = joblib.load(CACHE_PATH)
-    X = cache["x"]
-    y = cache["y"]
-    splits = cache["splits"]
+        self.X_train, self.y_train = None, None
+        self.X_val, self.y_val = None, None
 
-    print("Loaded features from cache.")
-else:
-    X = []
-    y = []
-    splits = []
+    def resolve_path(self, filepath):
+        return (DATA / filepath).resolve()
 
-    for _, row in df.iterrows():
-        # Paths in CSV are relative to the data directory
-        path = (CSV_PATH.parent / row["filepath"]).resolve()
+    def extract_clean(self, speech_df):
+        X = []
+        y = []
 
-        if not path.is_file():
-            raise FileNotFoundError(f"Missing audio: {path}")
+        for _, row in speech_df.iterrows():
+            path = self.resolve_path(row["filepath"])
+            X.append(extract_features(path))
+            y.append(row["label"])
 
-        features = extract_features(path)
+        return np.asarray(X), np.asarray(y)
 
-        X.append(features)
-        y.append(row["label"])
-        splits.append(row["split"])
+    def extract_noisy(self, pairs_df):
+        X = []
+        y = []
 
-    X = np.asarray(X)
-    y = np.asarray(y)
-    splits = np.asarray(splits)
+        for _, row in pairs_df.iterrows():
+            speech_path = self.resolve_path(row["speech_filepath"])
+            noise_path = self.resolve_path(row["noise_filepath"])
 
-    np.savez_compressed(CACHE_PATH, x=X, y=y, splits=splits)
-    print("Features extracted and saved.")
+            X.append(extract_features(
+                speech_path,
+                noise_path,
+                snr_db=row["snr_db"],))
 
-print("Feature matrix shape:", X.shape)
+            y.append(row["label"])
 
+        return np.asarray(X), np.asarray(y)
 
-# 4. Use existing splits
-X_train = X[splits == "train"]
-y_train = y[splits == "train"]
+    def create_noisy_training_features(self, speech_df, noise_df, seed=42):
+        rng = np.random.default_rng(seed)
 
-X_val = X[splits == "val"]
-y_val = y[splits == "val"]
+        n_speech = len(speech_df)
+        n_noise = len(noise_df)
 
-X_test = X[splits == "test"]
-y_test = y[splits == "test"]
+        if n_speech < n_noise:
+            raise ValueError("Not enough speech samples to cover all noises")
 
+        noise_indices = list(range(n_noise))
+        noise_indices += rng.integers(
+            0, n_noise, size=n_speech - n_noise
+        ).tolist()
 
-# 5. Train SVM
-best_score = -1
-best_model = None
-best_params = None
+        rng.shuffle(noise_indices)
 
-C_values = [0.1, 1, 10, 100]
-gamma_values = [0.001, 0.01, 0.1, 1]
+        pairs = pd.DataFrame({
+            "speech_filepath": speech_df["filepath"].to_numpy(),
+            "noise_filepath": noise_df.iloc[noise_indices]["filepath"].to_numpy(),
+            "label": speech_df["label"].to_numpy(),
+            "snr_db": 10
+        })
 
-for C in C_values:
-    for gamma in gamma_values:
-        model = make_pipeline(
-            StandardScaler(),
-            SVC(
-                kernel="rbf",
-                C=C,
-                gamma=gamma
+        return self.extract_noisy(pairs)
+
+    def load_data(self):
+        train_df = df[df["split"] == "train"]
+        val_df = df[df["split"] == "val"]
+
+        cache_path = CACHE_DIR / f"svm_{self.mode}.joblib"
+
+        if cache_path.exists():
+            cache = joblib.load(cache_path)
+            self.X_train, self.y_train = cache["train"]
+            self.X_val, self.y_val = cache["val"]
+
+            print("Loaded features from cache.")
+            return
+
+        # ----- TRAINING + VALIDATION -----
+
+        if self.mode == "no_noise":
+            self.X_train, self.y_train = self.extract_clean(train_df)
+            self.X_val, self.y_val = self.extract_clean(val_df)
+
+        elif self.mode == "noise":
+            noise_df = pd.read_csv(NOISE_CSV)
+            noise_train = noise_df[noise_df["split"] == "train"].reset_index(drop=True)
+
+            self.X_train, self.y_train = self.create_noisy_training_features(train_df, noise_train, seed=42)
+
+            val_pairs = pd.read_csv(PAIRINGS / "val_pairs.csv")
+            self.X_val, self.y_val = self.extract_noisy(val_pairs)
+
+        # ----- Cache -----
+
+        joblib.dump({
+            "train": (self.X_train, self.y_train),
+            "val": (self.X_val, self.y_val),
+        }, cache_path)
+
+        print("Features extracted and saved.")
+        print("Train:", self.X_train.shape)
+        print("Validation:", self.X_val.shape)
+
+    def load_test_data(self, test):
+        test_df = df[df["split"] == "test"]
+
+        if test == "no_noise":
+            return self.extract_clean(test_df)
+
+        elif test == "noise_seen":
+            pairs = pd.read_csv(PAIRINGS / "test_seen_pairs.csv")
+            return self.extract_noisy(pairs)
+
+        elif test == "noise_unseen":
+            pairs = pd.read_csv(PAIRINGS / "test_unseen_pairs.csv")
+            return self.extract_noisy(pairs)
+
+        else:
+            raise ValueError(f"Unknown test type: {test}")
+
+    def train(self):
+        best_score = -1
+        best_params = None
+
+        C_values = [0.1, 1, 10, 100]
+        gamma_values = [0.001, 0.01, 0.1, 1]
+
+        for C in C_values:
+            for gamma in gamma_values:
+                model = make_pipeline(
+                    StandardScaler(),
+                    SVC(
+                        kernel="rbf",
+                        C=C,
+                        gamma=gamma
+                    )
+                )
+
+                model.fit(self.X_train, self.y_train)
+                predictions = model.predict(self.X_val)
+                score = f1_score(self.y_val, predictions, labels=EMOTIONS, average="macro", zero_division=0)
+                if score > best_score:
+                    best_score = score
+                    self.best_model = model
+                    best_params = (C, gamma)
+
+        joblib.dump(self.best_model, RESULTS / f"svm_model_{self.mode}.joblib")
+        print("Best params:", best_params)
+        print("Best Validation Macro-F1:", best_score)
+        print("\nModel saved successfully.")
+
+    def evaluate(self, test):
+        X_test, y_test = self.load_test_data(test)
+        for name, X_eval, y_eval in [
+            ("Validation", self.X_val, self.y_val),
+            (f"Test: {test}", X_test, y_test)
+        ]:
+            predictions = self.best_model.predict(X_eval)
+
+            accuracy = accuracy_score(y_eval, predictions)
+            macro_f1 = f1_score(
+                y_eval, predictions,
+                labels=EMOTIONS,
+                average="macro",
+                zero_division=0
             )
+
+            print(f"\n{name}")
+            print("Accuracy:", accuracy)
+            print("Macro-F1:", macro_f1)
+
+            print(classification_report(
+                y_eval, predictions,
+                labels=EMOTIONS,
+                zero_division=0
+            ))
+
+        ConfusionMatrixDisplay.from_estimator(
+            self.best_model,
+            X_test,
+            y_test,
+            labels=EMOTIONS,
+            xticks_rotation=45
         )
 
-        model.fit(X_train, y_train)
-        predictions = model.predict(X_val)
-        score = f1_score(y_val, predictions, average="macro")
-        if score > best_score:
-            best_score = score
-            best_model = model
-            best_params = (C, gamma)
-
-print("Best params:", best_params)
-print("Best Validation Macro-F1:", best_score)
-
-# 6. Evaluation
-for name, X_eval, y_eval in [
-    ("Validation", X_val, y_val),
-    ("Test", X_test, y_test)
-]:
-    predictions = best_model.predict(X_eval)
-
-    accuracy = accuracy_score(y_eval, predictions)
-    macro_f1 = f1_score(
-        y_eval, predictions,
-        labels=EMOTIONS,
-        average="macro",
-        zero_division=0
-    )
-
-    print(f"\n{name}")
-    print("Accuracy:", accuracy)
-    print("Macro-F1:", macro_f1)
-
-    print(classification_report(
-        y_eval, predictions,
-        labels=EMOTIONS,
-        zero_division=0
-    ))
+        plt.tight_layout()
+        plt.savefig(RESULTS / f"confusion_matrix_{self.mode}_{test}.png")
+        plt.close()
 
 
-# 7. Confusion matrix
-ConfusionMatrixDisplay.from_estimator(
-    best_model,
-    X_test,
-    y_test,
-    labels=EMOTIONS,
-    xticks_rotation=45
-)
+def main():
+    svm = Train_SVM(mode="noise")
 
-plt.tight_layout()
-plt.savefig(RESULTS / "confusion_matrix.png")
-plt.close()
+    svm.load_data()
+    svm.train()
+
+    #since the best model is already saved i can skip the previous 1 step without training
+    #svm.best_model = joblib.load(RESULTS / "svm_model_noise.joblib")
+
+    for t in ["noise_seen", "noise_unseen"]:
+        svm.evaluate(t)
 
 
-# 8. Save model
-joblib.dump(best_model, RESULTS / "svm_model.joblib")
-
-print("\nModel saved successfully.")
+if __name__ == "__main__":
+    main()
