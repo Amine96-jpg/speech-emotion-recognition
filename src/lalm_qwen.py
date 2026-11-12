@@ -1,12 +1,15 @@
+
 from pathlib import Path
+import argparse
+import csv
+import os
 import time
 
+import librosa
 import pandas as pd
 import torch
-import librosa
 
 from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
-
 from lalm_labels import verifier_reponse
 
 
@@ -17,107 +20,47 @@ from lalm_labels import verifier_reponse
 MODEL_ID = "Qwen/Qwen2-Audio-7B-Instruct"
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
 PROMPT_PATH = PROJECT_ROOT / "configs" / "lalm_prompt.txt"
 SPLITS_PATH = PROJECT_ROOT / "data" / "crema_d_splits.csv"
 AUDIO_DIR = PROJECT_ROOT / "data" / "raw" / "crema-d"
 
-EMOTIONS = [
-    "anger",
-    "disgust",
-    "fear",
-    "happy",
-    "neutral",
-    "sad",
+RESULTS_DIR = PROJECT_ROOT / "results"
+RESULTS_PATH = RESULTS_DIR / "lalm_clean.csv"
+
+COLONNES = [
+    "filename",
+    "vraie_emotion",
+    "reponse_brute",
+    "prediction",
+    "sortie_valide",
+    "prediction_correcte",
+    "latence_s",
 ]
 
 
-def charger_prompt():
-    """Charge le prompt zéro-shot."""
-    return PROMPT_PATH.read_text(encoding="utf-8")
-
-
 def charger_test_set():
-    """Charge uniquement le test set CREMA-D."""
     df = pd.read_csv(SPLITS_PATH)
-    return df[df["split"] == "test"].copy()
+    test_df = df[df["split"] == "test"].copy()
+    return test_df.sort_values("filename").reset_index(drop=True)
 
 
-# --------------------------------------------------
-# Chargement des données
-# --------------------------------------------------
+def charger_resultats_existants():
+    if not RESULTS_PATH.exists():
+        return set()
 
-prompt = charger_prompt()
-test_df = charger_test_set()
+    df = pd.read_csv(RESULTS_PATH)
 
-# Prendre exactement un exemple de chaque émotion
-exemples = (
-    test_df
-    .groupby("label", sort=False)
-    .head(1)
-)
+    if "filename" not in df.columns:
+        raise ValueError("Le CSV existant ne contient pas filename.")
 
-# Remettre les émotions dans un ordre fixe
-exemples = (
-    exemples
-    .set_index("label")
-    .loc[EMOTIONS]
-    .reset_index()
-)
+    if df["filename"].duplicated().any():
+        raise ValueError("Des fichiers audio sont présents plusieurs fois.")
 
-print("=== Exemples sélectionnés ===")
-
-for _, exemple in exemples.iterrows():
-    print(
-        f"{exemple['label']:8s} -> "
-        f"{exemple['filename']}"
-    )
+    return set(df["filename"].dropna().astype(str))
 
 
-# --------------------------------------------------
-# Charger Qwen UNE SEULE FOIS
-# --------------------------------------------------
-
-print("\nChargement du processor...")
-
-processor = AutoProcessor.from_pretrained(MODEL_ID)
-
-print("Chargement du modèle...")
-
-model = Qwen2AudioForConditionalGeneration.from_pretrained(
-    MODEL_ID,
-    torch_dtype=torch.bfloat16,
-    device_map="auto",
-)
-
-print("Modèle prêt.\n")
-
-
-# --------------------------------------------------
-# Inférence sur les 6 émotions
-# --------------------------------------------------
-
-resultats = []
-
-for _, exemple in exemples.iterrows():
-
-    fichier_audio = AUDIO_DIR / exemple["filename"]
-    vraie_emotion = exemple["label"]
-
-    print("=" * 50)
-    print(f"Audio         : {fichier_audio.name}")
-    print(f"Vraie émotion : {vraie_emotion}")
-
-    # Charger l'audio à la fréquence attendue par Qwen
-    sampling_rate = processor.feature_extractor.sampling_rate
-
-    audio, _ = librosa.load(
-        fichier_audio,
-        sr=sampling_rate,
-    )
-
-    # Conversation audio + prompt
-    conversation = [
+def preparer_conversation(fichier_audio, prompt):
+    return [
         {
             "role": "user",
             "content": [
@@ -133,13 +76,23 @@ for _, exemple in exemples.iterrows():
         }
     ]
 
+
+def predire(fichier_audio, prompt, processor, model):
+    sampling_rate = processor.feature_extractor.sampling_rate
+
+    audio, _ = librosa.load(
+        fichier_audio,
+        sr=sampling_rate,
+    )
+
+    conversation = preparer_conversation(fichier_audio, prompt)
+
     texte = processor.apply_chat_template(
         conversation,
         add_generation_prompt=True,
         tokenize=False,
     )
 
-    # Préparer l'audio et le texte
     inputs = processor(
         text=texte,
         audio=[audio],
@@ -150,21 +103,25 @@ for _, exemple in exemples.iterrows():
 
     inputs = inputs.to(model.device)
 
-    # Mesurer la latence
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
     debut = time.perf_counter()
 
     with torch.inference_mode():
         generated_ids = model.generate(
             **inputs,
             max_new_tokens=30,
+            do_sample=False,
         )
+
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
 
     latence = time.perf_counter() - debut
 
-    # Garder uniquement la réponse générée
     generated_ids = generated_ids[
-        :,
-        inputs.input_ids.size(1):
+        :, inputs.input_ids.size(1):
     ]
 
     reponse_brute = processor.batch_decode(
@@ -172,44 +129,133 @@ for _, exemple in exemples.iterrows():
         skip_special_tokens=True,
     )[0]
 
-    # Validation
-    resultat = verifier_reponse(reponse_brute)
+    return reponse_brute, latence
 
-    print(f"Réponse brute : {repr(reponse_brute)}")
-    print(f"Prédiction    : {resultat['etiquette']}")
-    print(f"Sortie valide : {resultat['sortie_valide']}")
-    print(f"Latence       : {latence:.2f} s")
 
-    resultats.append(
-        {
+def sauvegarder_ligne(resultat):
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    fichier_existe = RESULTS_PATH.exists()
+
+    with open(RESULTS_PATH, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=COLONNES)
+
+        if not fichier_existe or RESULTS_PATH.stat().st_size == 0:
+            writer.writeheader()
+
+        writer.writerow(resultat)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Nombre maximal de nouveaux audios à traiter.",
+    )
+    args = parser.parse_args()
+
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit doit être supérieur à zéro.")
+
+    prompt = PROMPT_PATH.read_text(encoding="utf-8")
+    test_df = charger_test_set()
+
+    print(f"Nombre d'audios du test set : {len(test_df)}")
+
+    deja_traites = charger_resultats_existants()
+
+    restants = test_df[
+        ~test_df["filename"].isin(deja_traites)
+    ].copy()
+
+    print(f"Audios déjà traités : {len(deja_traites)}")
+    print(f"Audios restants : {len(restants)}")
+
+    if args.limit is not None:
+        restants = restants.head(args.limit)
+
+    if restants.empty:
+        print("Aucun nouvel audio à traiter.")
+        return
+
+    fichiers_manquants = [
+        nom for nom in restants["filename"]
+        if not (AUDIO_DIR / nom).is_file()
+    ]
+
+    if fichiers_manquants:
+        raise FileNotFoundError(
+            f"Audios manquants : {fichiers_manquants[:5]}"
+        )
+
+    print("\nChargement du processor...")
+    processor = AutoProcessor.from_pretrained(MODEL_ID)
+
+    print("Chargement du modèle...")
+    model = Qwen2AudioForConditionalGeneration.from_pretrained(
+        MODEL_ID,
+        torch_dtype=torch.bfloat16,
+        device_map="auto",
+    )
+    model.eval()
+
+    print("\nWarm-up du modèle...")
+    fichier_warmup = AUDIO_DIR / restants.iloc[0]["filename"]
+
+    # Le warm-up ne sera pas enregistré ni comptabilisé.
+    predire(fichier_warmup, prompt, processor, model)
+
+    print("Warm-up terminé.\n")
+
+    for numero, (_, exemple) in enumerate(restants.iterrows(), start=1):
+        fichier_audio = AUDIO_DIR / exemple["filename"]
+        vraie_emotion = exemple["label"]
+
+        reponse_brute, latence = predire(
+            fichier_audio,
+            prompt,
+            processor,
+            model,
+        )
+
+        resultat = verifier_reponse(reponse_brute)
+
+        prediction = resultat["etiquette"]
+        sortie_valide = bool(resultat["sortie_valide"])
+        correcte = sortie_valide and prediction == vraie_emotion
+
+        ligne = {
             "filename": exemple["filename"],
             "vraie_emotion": vraie_emotion,
             "reponse_brute": reponse_brute,
-            "prediction": resultat["etiquette"],
-            "sortie_valide": resultat["sortie_valide"],
+            "prediction": prediction,
+            "sortie_valide": sortie_valide,
+            "prediction_correcte": correcte,
             "latence_s": latence,
         }
-    )
+
+        sauvegarder_ligne(ligne)
+
+        print(
+            f"[{numero}/{len(restants)}] "
+            f"{exemple['filename']} | "
+            f"vérité={vraie_emotion} | "
+            f"Qwen={reponse_brute!r} | "
+            f"prediction={prediction} | "
+            f"correcte={correcte} | "
+            f"latence={latence:.2f}s",
+            flush=True,
+        )
+
+    print(f"\nRésultats sauvegardés dans : {RESULTS_PATH}")
+
+    resultats_df = pd.read_csv(RESULTS_PATH)
+    print(f"Nombre de résultats enregistrés : {len(resultats_df)}")
 
 
-# --------------------------------------------------
-# Résumé
-# --------------------------------------------------
-
-resultats_df = pd.DataFrame(resultats)
-
-print("\n")
-print("=" * 60)
-print("RÉSUMÉ DES 6 TESTS")
-print("=" * 60)
-
-print(
-    resultats_df[
-        [
-            "vraie_emotion",
-            "prediction",
-            "sortie_valide",
-            "latence_s",
-        ]
-    ].to_string(index=False)
-)
+if __name__ == "__main__":
+    main()

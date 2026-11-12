@@ -1,0 +1,34 @@
+Qwen2-Audio - Clean - 820 audios
+
+              precision    recall  f1-score   support
+
+       anger       0.83      0.97      0.90       140
+     disgust       0.99      0.57      0.72       140
+        fear       0.91      0.64      0.75       140
+       happy       0.93      0.88      0.90       140
+     neutral       0.76      0.97      0.86       120
+         sad       0.60      0.83      0.70       140
+
+    accuracy                           0.81       820
+   macro avg       0.84      0.81      0.81       820
+weighted avg       0.84      0.81      0.80       820
+
+Accuracy (80,73 %) : Qwen a reconnu correctement l'émotion de 662 audios sur 820.
+
+Macro-F1 (80,59 %) : les performances sont globalement bonnes lorsqu'on accorde la même importance aux six émotions.
+
+158 erreurs : certaines émotions ont été confondues. Nous analyserons lesquelles avec une matrice de confusion.
+
+0 sortie invalide : toutes les réponses ont pu être converties en une des six étiquettes autorisées.
+
+1,77 seconde : la moitié des inférences mesurées ont pris au maximum 1,77 seconde.
+
+
+
+Colère et joie : ce sont les deux émotions les mieux reconnues, avec un F1-score de 90 %.
+
+Dégoût : Qwen est très précis lorsqu'il prédit cette émotion (99 %), mais il ne retrouve que 57 % des véritables cas de dégoût.
+
+Peur : le rappel de 64 % indique que plusieurs audios exprimant la peur sont classés dans d'autres catégories.
+
+Tristesse : c'est le F1-score le plus faible (70 %). La précision de 60 % suggère que Qwen attribue parfois l'étiquette sad à d'autres émotions.
