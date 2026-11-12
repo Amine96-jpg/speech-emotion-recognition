@@ -1,0 +1,16 @@
+Qwen2-Audio - Unseen - 820 audios
+Accuracy : 0.5768
+Macro-F1 : 0.5473
+
+              precision    recall  f1-score   support
+
+       anger       0.53      0.93      0.67       140
+     disgust       0.93      0.20      0.33       140
+        fear       0.68      0.54      0.60       140
+       happy       0.75      0.67      0.71       140
+     neutral       0.45      0.88      0.60       120
+         sad       0.55      0.29      0.38       140
+
+    accuracy                           0.58       820
+   macro avg       0.65      0.58      0.55       820
+weighted avg       0.65      0.58      0.55       820

@@ -1,0 +1,14 @@
+Qwen2-Audio - Seen - 820 audios
+
+              precision    recall  f1-score   support
+
+       anger       0.53      0.94      0.68       140
+     disgust       0.95      0.15      0.26       140
+        fear       0.69      0.56      0.62       140
+       happy       0.78      0.75      0.76       140
+     neutral       0.49      0.88      0.63       120
+         sad       0.51      0.33      0.40       140
+
+    accuracy                           0.59       820
+   macro avg       0.66      0.60      0.56       820
+weighted avg       0.66      0.59      0.56       820
