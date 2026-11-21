@@ -1,0 +1,56 @@
+{'train_runtime': '4407', 'train_samples_per_second': '19.77', 'train_steps_per_second': '0.619', 'train_loss': '3.793', 'epoch': '15'}
+
+Seen : 
+
+Test Metrics: {'test_loss': 1.8890626430511475, 'test_accuracy': 0.32195121951219513, 'test_f1': 0.3155996887866281, 'test_runtime': 20.6269, 'test_samples_per_second': 39.754, 'test_steps_per_second': 4.993}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.46      0.39      0.42       140
+     disgust       0.27      0.34      0.30       140
+        fear       0.40      0.13      0.19       140
+       happy       0.24      0.28      0.26       140
+     neutral       0.35      0.43      0.39       120
+         sad       0.31      0.38      0.34       140
+
+    accuracy                           0.32       820
+   macro avg       0.34      0.32      0.32       820
+weighted avg       0.34      0.32      0.32       820
+
+Unseen : 
+
+Test Metrics: {'test_loss': 2.0284204483032227, 'test_accuracy': 0.2621951219512195, 'test_f1': 0.25290474570373384, 'test_runtime': 10.7731, 'test_samples_per_second': 76.115, 'test_steps_per_second': 9.561}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.36      0.30      0.33       140
+     disgust       0.28      0.30      0.29       140
+        fear       0.29      0.09      0.14       140
+       happy       0.23      0.31      0.27       140
+     neutral       0.26      0.41      0.31       120
+         sad       0.20      0.18      0.19       140
+
+    accuracy                           0.26       820
+   macro avg       0.27      0.27      0.25       820
+weighted avg       0.27      0.26      0.25       820
+
+No noise
+
+Test Metrics: {'test_loss': 0.7728388905525208, 'test_accuracy': 0.7414634146341463, 'test_f1': 0.741607218900554, 'test_runtime': 7.1288, 'test_samples_per_second': 115.027, 'test_steps_per_second': 14.449}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.76      0.85      0.80       140
+     disgust       0.80      0.72      0.76       140
+        fear       0.62      0.74      0.67       140
+       happy       0.81      0.71      0.76       140
+     neutral       0.81      0.82      0.81       120
+         sad       0.69      0.62      0.65       140
+
+    accuracy                           0.74       820
+   macro avg       0.75      0.74      0.74       820
+weighted avg       0.75      0.74      0.74       820
+
