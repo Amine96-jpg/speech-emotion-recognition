@@ -52,7 +52,7 @@ def get_args():
 
 
 
-class CremaDDataset(Dataset):
+class CremaDDatasetTrain(Dataset):
     def __init__(self, df, df_noise, processor):
         self.df = df.reset_index(drop=True)
         self.df_noise = df_noise
@@ -89,6 +89,40 @@ class CremaDDataset(Dataset):
             "labels": label
         }
 
+class CremaDDatasetTest(Dataset):
+    def __init__(self, df, processor):
+        self.df = df.reset_index(drop=True)
+        self.processor = processor
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, idx):
+        row = self.df.iloc[idx]
+
+        speech_filepath = row["speech_filepath"]
+        noise_filepath = row["noise_filepath"]
+        strength = row["snr_db"]
+        label = LABEL_TO_ID[row["label"]]
+
+        waveform, _ = soundfile.read(speech_filepath)
+
+        waveform_noise, _ = soundfile.read(noise_filepath)
+
+        waveform += waveform_noise * strength
+
+        out = self.processor(
+        waveform, 
+        sampling_rate=self.processor.feature_extractor.sampling_rate, 
+        max_length=16000 * 3, 
+        truncation=True
+        )
+
+        return {
+            "input_values": out["input_values"][0],
+            "labels": label
+        }
+
 
 def compute_metrics(eval_pred):
     predictions, labels = eval_pred
@@ -103,7 +137,7 @@ def compute_metrics(eval_pred):
     }
 
 
-def test_metrics(predictions_output, seen):
+def test_metrics(predictions_output, test_case):
     print("Test Metrics:", predictions_output.metrics)
     
     logits = predictions_output.predictions
@@ -126,16 +160,14 @@ def test_metrics(predictions_output, seen):
     )
     plt.xlabel("Prédiction", fontsize=12)
     plt.ylabel("Réalité", fontsize=12)
-    if seen : 
+    if test_case == "seen" : 
         plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit vu", fontsize=14)
-    else : 
+    elif test_case == "unseen" : 
         plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit non-vu", fontsize=14)
-    plt.tight_layout()
-
-    if seen : 
-        plt.savefig("../results/confusion_matrix_wav2vec2_seen.png", dpi=300)
     else : 
-        plt.savefig("../results/confusion_matrix_wav2vec2_unseen.png", dpi=300)
+        plt.title("Matrice de confusion - Word2Vec2 CremaD sans bruit", fontsize=14)
+    plt.tight_layout()
+    plt.savefig(f"../results/confusion_matrix_wav2vec2_{test_case}.png", dpi=300)
     plt.show()
 
 
@@ -157,19 +189,22 @@ def main():
     # Datasets
     df_crema_d = pd.read_csv("../data/crema_d_splits.csv")
     df_noise = pd.read_csv("../data/noise_splits.csv")
+    df_test_seen = pd.read_csv("../data/pairings/test_seen_pairs.csv")
+    df_test_unseen = pd.read_csv("../data/pairings/test_unseen_pairs.csv")
+    df_test_no_noise = df_test_seen.copy()
+    df_test_no_noise["snr_db"] = 0
     
     df_crema_d_train = df_crema_d[df_crema_d['split'] == 'train']
     df_crema_d_val = df_crema_d[df_crema_d['split'] == 'val']
-    df_crema_d_test = df_crema_d[df_crema_d['split'] == 'test']
     
     df_noise_train = df_noise[df_noise['split'] == 'train']
     df_noise_val = df_noise[df_noise['split'] == 'val']
-    df_noise_test = df_noise[df_noise['split'] == 'test']
 
-    train_dataset = CremaDDataset(df_crema_d_train, df_noise_train, processor)
-    val_dataset = CremaDDataset(df_crema_d_val, df_noise_val, processor)
-    test_unseen_dataset = CremaDDataset(df_crema_d_test, df_noise_test, processor)
-    test_seen_dataset = CremaDDataset(df_crema_d_test, df_noise_train, processor)
+    train_dataset = CremaDDatasetTrain(df_crema_d_train, df_noise_train, processor)
+    val_dataset = CremaDDatasetTrain(df_crema_d_val, df_noise_val, processor)
+    test_unseen_dataset = CremaDDatasetTest(df_test_unseen, processor)
+    test_seen_dataset = CremaDDatasetTest(df_test_seen, processor)
+    test_no_noise_dataset = CremaDDatasetTest(df_test_no_noise, processor)
 
     # Model
     model = AutoModelForAudioClassification.from_pretrained(
@@ -232,9 +267,11 @@ def main():
 
     # Test
     predictions_output = trainer.predict(test_seen_dataset)
-    test_metrics(predictions_output, seen=True)
+    test_metrics(predictions_output, test_case = "seen")
     predictions_output = trainer.predict(test_unseen_dataset)
-    test_metrics(predictions_output, seen=False)
+    test_metrics(predictions_output, test_case = "unseen")
+    predictions_output = trainer.predict(test_no_noise_dataset)
+    test_metrics(predictions_output, test_case = "no_noise")
 
     if not args.no_wandb:
         wandb.finish()
