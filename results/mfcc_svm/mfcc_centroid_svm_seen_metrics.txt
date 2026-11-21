@@ -1,0 +1,16 @@
+mfcc_centroid + SVM - Seen - 820 audios
+Accuracy : 0.3902
+Macro-F1 : 0.3826
+
+              precision    recall  f1-score   support
+
+       anger       0.46      0.64      0.54       140
+     disgust       0.34      0.30      0.32       140
+        fear       0.41      0.32      0.36       140
+       happy       0.27      0.28      0.27       140
+     neutral       0.36      0.32      0.34       120
+         sad       0.46      0.47      0.47       140
+
+    accuracy                           0.39       820
+   macro avg       0.38      0.39      0.38       820
+weighted avg       0.39      0.39      0.38       820

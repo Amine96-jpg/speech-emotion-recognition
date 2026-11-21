@@ -1,0 +1,16 @@
+mfcc_zcr + SVM - Unseen - 820 audios
+Accuracy : 0.4024
+Macro-F1 : 0.3962
+
+              precision    recall  f1-score   support
+
+       anger       0.50      0.66      0.57       140
+     disgust       0.28      0.29      0.28       140
+        fear       0.41      0.32      0.36       140
+       happy       0.35      0.35      0.35       140
+     neutral       0.34      0.32      0.33       120
+         sad       0.51      0.46      0.48       140
+
+    accuracy                           0.40       820
+   macro avg       0.40      0.40      0.40       820
+weighted avg       0.40      0.40      0.40       820

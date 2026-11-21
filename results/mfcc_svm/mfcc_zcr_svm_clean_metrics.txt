@@ -1,0 +1,16 @@
+mfcc_zcr + SVM - Clean - 820 audios
+Accuracy : 0.4683
+Macro-F1 : 0.4636
+
+              precision    recall  f1-score   support
+
+       anger       0.55      0.69      0.62       140
+     disgust       0.38      0.33      0.35       140
+        fear       0.39      0.36      0.38       140
+       happy       0.43      0.40      0.42       140
+     neutral       0.45      0.50      0.48       120
+         sad       0.56      0.53      0.54       140
+
+    accuracy                           0.47       820
+   macro avg       0.46      0.47      0.46       820
+weighted avg       0.46      0.47      0.46       820

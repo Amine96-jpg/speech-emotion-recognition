@@ -1,0 +1,16 @@
+mfcc_rms + SVM - Seen - 820 audios
+Accuracy : 0.4049
+Macro-F1 : 0.3955
+
+              precision    recall  f1-score   support
+
+       anger       0.48      0.65      0.55       140
+     disgust       0.34      0.29      0.31       140
+        fear       0.42      0.41      0.41       140
+       happy       0.33      0.32      0.33       140
+     neutral       0.32      0.28      0.30       120
+         sad       0.48      0.47      0.47       140
+
+    accuracy                           0.40       820
+   macro avg       0.39      0.40      0.40       820
+weighted avg       0.40      0.40      0.40       820

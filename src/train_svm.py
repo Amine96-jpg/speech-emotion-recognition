@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,7 @@ from sklearn.metrics import (
 )
 
 from configs.labels import EMOTIONS
-from src.mfcc_features import extract_features
+from src.mfcc_features import FEATURE_SETS, extract_features, feature_dimension
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,10 +53,14 @@ assert groups["train"].isdisjoint(groups["test"])
 assert groups["val"].isdisjoint(groups["test"])
 
 class Train_SVM():
-    def __init__(self, mode="no_noise"):
+    def __init__(self, mode="no_noise", feature_set="mfcc_all"):
         assert mode in ["no_noise", "noise"]
+        if feature_set not in FEATURE_SETS:
+            raise ValueError(f"Unknown feature set: {feature_set}")
 
         self.mode = mode
+        self.feature_set = feature_set
+        self.expected_dimension = feature_dimension(feature_set)
         self.best_model = None
 
         self.X_train, self.y_train = None, None
@@ -70,7 +75,7 @@ class Train_SVM():
 
         for _, row in speech_df.iterrows():
             path = self.resolve_path(row["filepath"])
-            X.append(extract_features(path))
+            X.append(extract_features(path, feature_set=self.feature_set))
             y.append(row["label"])
 
         return np.asarray(X), np.asarray(y)
@@ -86,7 +91,9 @@ class Train_SVM():
             X.append(extract_features(
                 speech_path,
                 noise_path,
-                snr_db=row["snr_db"],))
+                snr_db=row["snr_db"],
+                feature_set=self.feature_set,
+            ))
 
             y.append(row["label"])
 
@@ -121,12 +128,15 @@ class Train_SVM():
         train_df = df[df["split"] == "train"]
         val_df = df[df["split"] == "val"]
 
-        cache_path = CACHE_DIR / f"svm_{self.mode}.joblib"
+        cache_path = CACHE_DIR / f"svm_{self.mode}_{self.feature_set}.joblib"
 
         if cache_path.exists():
             cache = joblib.load(cache_path)
             self.X_train, self.y_train = cache["train"]
             self.X_val, self.y_val = cache["val"]
+
+            self.validate_dimensions(self.X_train, "cached training")
+            self.validate_dimensions(self.X_val, "cached validation")
 
             print("Loaded features from cache.")
             return
@@ -157,6 +167,14 @@ class Train_SVM():
         print("Train:", self.X_train.shape)
         print("Validation:", self.X_val.shape)
 
+    def validate_dimensions(self, X, split_name):
+        if X.ndim != 2 or X.shape[1] != self.expected_dimension:
+            raise ValueError(
+                f"{split_name} features for {self.feature_set} must have shape "
+                f"(n_samples, {self.expected_dimension}), got {X.shape}. "
+                "Delete the corresponding cache and extract the features again."
+            )
+
     def load_test_data(self, test):
         test_df = df[df["split"] == "test"]
 
@@ -175,6 +193,9 @@ class Train_SVM():
             raise ValueError(f"Unknown test type: {test}")
 
     def train(self):
+        self.validate_dimensions(self.X_train, "training")
+        self.validate_dimensions(self.X_val, "validation")
+
         best_score = -1
         best_params = None
 
@@ -200,13 +221,17 @@ class Train_SVM():
                     self.best_model = model
                     best_params = (C, gamma)
 
-        joblib.dump(self.best_model, RESULTS / f"svm_model_{self.mode}.joblib")
+        joblib.dump(
+            self.best_model,
+            RESULTS / f"svm_model_{self.mode}_{self.feature_set}.joblib",
+        )
         print("Best params:", best_params)
         print("Best Validation Macro-F1:", best_score)
         print("\nModel saved successfully.")
 
     def evaluate(self, test, condition):
         X_test, y_test = self.load_test_data(test)
+        self.validate_dimensions(X_test, f"{condition} test")
         predictions = self.best_model.predict(X_test)
 
         accuracy = accuracy_score(y_test, predictions)
@@ -223,12 +248,12 @@ class Train_SVM():
         )
 
         metrics = (
-            f"MFCC + SVM - {condition.capitalize()} - {len(y_test)} audios\n"
+            f"{self.feature_set} + SVM - {condition.capitalize()} - {len(y_test)} audios\n"
             f"Accuracy : {accuracy:.4f}\n"
             f"Macro-F1 : {macro_f1:.4f}\n\n"
             f"{report}"
         )
-        metrics_path = RESULTS / f"full_svm_{condition}_metrics.txt"
+        metrics_path = RESULTS / f"{self.feature_set}_svm_{condition}_metrics.txt"
         metrics_path.write_text(metrics, encoding="utf-8")
         print(f"\n{metrics}")
         print("Metrics saved to:", metrics_path)
@@ -242,23 +267,40 @@ class Train_SVM():
         )
 
         plt.tight_layout()
-        matrix_path = RESULTS / f"full_svm_confusion_matrix_{condition}.png"
+        matrix_path = RESULTS / f"{self.feature_set}_svm_confusion_matrix_{condition}.png"
         plt.savefig(matrix_path, dpi=300)
         plt.close()
         print("Confusion matrix saved to:", matrix_path)
 
 
-def main():
-    clean_svm = Train_SVM(mode="no_noise")
+def run_feature_set(feature_set):
+    clean_svm = Train_SVM(mode="no_noise", feature_set=feature_set)
     clean_svm.load_data()
     clean_svm.train()
     clean_svm.evaluate(test="no_noise", condition="clean")
 
-    noise_svm = Train_SVM(mode="noise")
+    noise_svm = Train_SVM(mode="noise", feature_set=feature_set)
     noise_svm.load_data()
     noise_svm.train()
     noise_svm.evaluate(test="noise_seen", condition="seen")
     noise_svm.evaluate(test="noise_unseen", condition="unseen")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Train MFCC SVM ablations.")
+    parser.add_argument(
+        "--feature-set",
+        choices=[*FEATURE_SETS, "all"],
+        default="mfcc_all",
+        help="Feature configuration to train, or 'all' to run every ablation.",
+    )
+    args = parser.parse_args()
+
+    selected = FEATURE_SETS if args.feature_set == "all" else [args.feature_set]
+    for feature_set in selected:
+        print(f"\nRunning feature set: {feature_set} "
+              f"({feature_dimension(feature_set)} dimensions)")
+        run_feature_set(feature_set)
 
 
 if __name__ == "__main__":
