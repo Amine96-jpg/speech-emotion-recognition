@@ -3,6 +3,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import joblib
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from sklearn.pipeline import make_pipeline
@@ -203,31 +205,33 @@ class Train_SVM():
         print("Best Validation Macro-F1:", best_score)
         print("\nModel saved successfully.")
 
-    def evaluate(self, test):
+    def evaluate(self, test, condition):
         X_test, y_test = self.load_test_data(test)
-        for name, X_eval, y_eval in [
-            ("Validation", self.X_val, self.y_val),
-            (f"Test: {test}", X_test, y_test)
-        ]:
-            predictions = self.best_model.predict(X_eval)
+        predictions = self.best_model.predict(X_test)
 
-            accuracy = accuracy_score(y_eval, predictions)
-            macro_f1 = f1_score(
-                y_eval, predictions,
-                labels=EMOTIONS,
-                average="macro",
-                zero_division=0
-            )
+        accuracy = accuracy_score(y_test, predictions)
+        macro_f1 = f1_score(
+            y_test, predictions,
+            labels=EMOTIONS,
+            average="macro",
+            zero_division=0
+        )
+        report = classification_report(
+            y_test, predictions,
+            labels=EMOTIONS,
+            zero_division=0
+        )
 
-            print(f"\n{name}")
-            print("Accuracy:", accuracy)
-            print("Macro-F1:", macro_f1)
-
-            print(classification_report(
-                y_eval, predictions,
-                labels=EMOTIONS,
-                zero_division=0
-            ))
+        metrics = (
+            f"MFCC + SVM - {condition.capitalize()} - {len(y_test)} audios\n"
+            f"Accuracy : {accuracy:.4f}\n"
+            f"Macro-F1 : {macro_f1:.4f}\n\n"
+            f"{report}"
+        )
+        metrics_path = RESULTS / f"full_svm_{condition}_metrics.txt"
+        metrics_path.write_text(metrics, encoding="utf-8")
+        print(f"\n{metrics}")
+        print("Metrics saved to:", metrics_path)
 
         ConfusionMatrixDisplay.from_estimator(
             self.best_model,
@@ -238,21 +242,23 @@ class Train_SVM():
         )
 
         plt.tight_layout()
-        plt.savefig(RESULTS / f"confusion_matrix_{self.mode}_{test}.png")
+        matrix_path = RESULTS / f"full_svm_confusion_matrix_{condition}.png"
+        plt.savefig(matrix_path, dpi=300)
         plt.close()
+        print("Confusion matrix saved to:", matrix_path)
 
 
 def main():
-    svm = Train_SVM(mode="noise")
+    clean_svm = Train_SVM(mode="no_noise")
+    clean_svm.load_data()
+    clean_svm.train()
+    clean_svm.evaluate(test="no_noise", condition="clean")
 
-    svm.load_data()
-    svm.train()
-
-    #since the best model is already saved i can skip the previous 1 step without training
-    #svm.best_model = joblib.load(RESULTS / "svm_model_noise.joblib")
-
-    for t in ["noise_seen", "noise_unseen"]:
-        svm.evaluate(t)
+    noise_svm = Train_SVM(mode="noise")
+    noise_svm.load_data()
+    noise_svm.train()
+    noise_svm.evaluate(test="noise_seen", condition="seen")
+    noise_svm.evaluate(test="noise_unseen", condition="unseen")
 
 
 if __name__ == "__main__":
