@@ -1,3 +1,13 @@
+# SCRIPT HISTORIQUE — NE PAS EXECUTER
+# Ancienne evaluation Clean sur les audios bruts de CREMA-D.
+# Version officielle : src/lalm_clean_harmonise.py
+# Ce script est conserve uniquement pour la tracabilite.
+
+raise SystemExit(
+    "Script historique desactive. "
+    "Utiliser src/lalm_clean_harmonise.py."
+)
+
 
 from pathlib import Path
 import argparse
