@@ -27,6 +27,7 @@ except NameError:
 sys.path.append(str(base_dir.parent))
 
 from configs.labels import LABEL_TO_ID, ID_TO_LABEL, NUM_LABELS
+from src.noise_utils import add_noise_at_snr
 
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -102,14 +103,14 @@ class CremaDDatasetTest(Dataset):
 
         speech_filepath = row["speech_filepath"]
         noise_filepath = row["noise_filepath"]
-        strength = row["snr_db"]
+        snr_db = row["snr_db"]
         label = LABEL_TO_ID[row["label"]]
 
-        waveform, _ = soundfile.read(speech_filepath)
+        waveform_speech, _ = soundfile.read(speech_filepath)
 
         waveform_noise, _ = soundfile.read(noise_filepath)
 
-        waveform += waveform_noise * strength
+        waveform = add_noise_at_snr(waveform_speech, waveform_noise, snr_db=snr_db)
 
         out = self.processor(
         waveform, 
@@ -123,13 +124,40 @@ class CremaDDatasetTest(Dataset):
             "labels": label
         }
 
+class RavdessDatasetTest(Dataset):
+    def __init__(self, df, processor):
+        self.df = df.reset_index(drop=True)
+        self.processor = processor
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, idx):
+        row = self.df.iloc[idx]
+
+        filepath = row["filepath"]
+        label = LABEL_TO_ID[row["label"]]
+
+        waveform, _ = soundfile.read(filepath)
+
+        out = self.processor(
+        waveform, 
+        sampling_rate=self.processor.feature_extractor.sampling_rate, 
+        max_length=16000 * 3, 
+        truncation=True
+        )
+
+        return {
+            "input_values": out["input_values"][0],
+            "labels": label
+        }
 
 def compute_metrics(eval_pred):
     predictions, labels = eval_pred
     predictions = np.argmax(predictions, axis=1)
 
     acc = accuracy_score(labels, predictions)
-    f1 = f1_score(labels, predictions, average="weighted")
+    f1 = f1_score(labels, predictions, average="macro")
 
     return {
         "accuracy": acc,
@@ -146,8 +174,15 @@ def test_metrics(predictions_output, test_case):
     pred_labels = np.argmax(logits, axis=1)
     
     print("\nClassification Report:")
-    print(classification_report(true_labels, pred_labels, target_names=list(ID_TO_LABEL.values())))
-    
+    print(classification_report(
+        true_labels, 
+        pred_labels, 
+        labels=list(ID_TO_LABEL.keys()),
+        target_names=list(ID_TO_LABEL.values()),
+        zero_division=0,
+        )
+    )
+   
     cm = confusion_matrix(true_labels, pred_labels)
     
     plt.figure(figsize=(8, 6))
@@ -164,8 +199,13 @@ def test_metrics(predictions_output, test_case):
         plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit vu", fontsize=14)
     elif test_case == "unseen" : 
         plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit non-vu", fontsize=14)
-    else : 
+    elif test_case == "no_noise" : 
         plt.title("Matrice de confusion - Word2Vec2 CremaD sans bruit", fontsize=14)
+    elif test_case == "ravdess_speech" : 
+        plt.title("Matrice de confusion - Word2Vec2 Ravdess sur paroles", fontsize=14)
+    else : 
+        plt.title("Matrice de confusion - Word2Vec2 Ravdess sur chant", fontsize=14)
+        
     plt.tight_layout()
     plt.savefig(f"../results/confusion_matrix_wav2vec2_{test_case}.png", dpi=300)
     plt.show()
@@ -193,6 +233,7 @@ def main():
     df_test_unseen = pd.read_csv("../data/pairings/test_unseen_pairs.csv")
     df_test_no_noise = df_test_seen.copy()
     df_test_no_noise["snr_db"] = 0
+    df_ravdess = pd.read_csv("../data/ravdess_meta.csv")
     
     df_crema_d_train = df_crema_d[df_crema_d['split'] == 'train']
     df_crema_d_val = df_crema_d[df_crema_d['split'] == 'val']
@@ -200,11 +241,16 @@ def main():
     df_noise_train = df_noise[df_noise['split'] == 'train']
     df_noise_val = df_noise[df_noise['split'] == 'val']
 
+    df_ravdess_speech = df_ravdess[df_ravdess['vocal_channel'] == 'speech']
+    df_ravdess_song = df_ravdess[df_ravdess['vocal_channel'] == 'song']
+
     train_dataset = CremaDDatasetTrain(df_crema_d_train, df_noise_train, processor)
     val_dataset = CremaDDatasetTrain(df_crema_d_val, df_noise_val, processor)
     test_unseen_dataset = CremaDDatasetTest(df_test_unseen, processor)
     test_seen_dataset = CremaDDatasetTest(df_test_seen, processor)
     test_no_noise_dataset = CremaDDatasetTest(df_test_no_noise, processor)
+    test_ravdess_speech_dataset = RavdessDatasetTest(df_ravdess_speech, processor)
+    test_ravdess_song_dataset = RavdessDatasetTest(df_ravdess_song, processor)
 
     # Model
     model = AutoModelForAudioClassification.from_pretrained(
@@ -272,6 +318,10 @@ def main():
     test_metrics(predictions_output, test_case = "unseen")
     predictions_output = trainer.predict(test_no_noise_dataset)
     test_metrics(predictions_output, test_case = "no_noise")
+    predictions_output = trainer.predict(test_ravdess_speech_dataset)
+    test_metrics(predictions_output, test_case = "ravdess_speech")
+    predictions_output = trainer.predict(test_ravdess_song_dataset)
+    test_metrics(predictions_output, test_case = "ravdess_song")
 
     if not args.no_wandb:
         wandb.finish()
