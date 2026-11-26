@@ -4,7 +4,7 @@
 #SBATCH --error=logs/test-%j.err
 #SBATCH --time=0-48:00:00
 #SBATCH --cpus-per-task=2
-#SBATCH --mem=4G
+#SBATCH --mem=8G
 #SBATCH --partition=batch_gpu
 #SBATCH --gres=shard:2
 
