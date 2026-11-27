@@ -47,6 +47,47 @@ Les modèles sont évalués sur :
 
 Les bruits non vus sont réservés à l’évaluation et ne doivent pas être utilisés pour l’entraînement.
 
+## Exécution du modèle MFCC + SVM
+
+Le paramètre `--feature-set` permet de choisir la configuration de caractéristiques à utiliser. Par exemple :
+
+```bash
+python -m src.train_svm --feature-set mfcc_all
+```
+
+Sans mode d’évaluation supplémentaire, le script exécute `run_feature_set`. Cette exécution :
+
+- entraîne le modèle propre (`no_noise`), puis l’évalue sur le test propre ;
+- entraîne le modèle avec augmentation de bruit (`noise`), puis l’évalue sur les tests avec bruit vu et non vu ;
+- sauvegarde les deux modèles dans `results/mfcc_svm/`.
+
+Il n’existe actuellement aucun argument permettant de lancer une seule combinaison, par exemple uniquement « entraînement propre + test propre ». Chaque mode exécute toutes les combinaisons qui lui sont associées.
+
+### Évaluation croisée
+
+```bash
+python -m src.train_svm --feature-set mfcc_all --cross-evaluate
+```
+
+Ce mode charge les deux modèles sauvegardés et évalue chacun sur les trois conditions CREMA-D : propre, bruit vu et bruit non vu. Il n’entraîne aucun modèle.
+
+### Évaluation sur RAVDESS
+
+```bash
+python -m src.train_svm --feature-set mfcc_all --evaluate-ravdess
+```
+
+Ce mode charge les deux modèles sauvegardés et évalue chacun sur les enregistrements RAVDESS propres, séparément pour la parole et le chant. Il n’entraîne aucun modèle. Les fichiers audio prétraités doivent être présents dans `data/preprocessed/ravdess/`.
+
+### Prérequis des modes d’évaluation
+
+`--cross-evaluate` et `--evaluate-ravdess` appellent uniquement `load_model()`. Les fichiers suivants doivent donc déjà exister pour le jeu de caractéristiques sélectionné :
+
+- `results/mfcc_svm/svm_model_no_noise_<feature_set>.joblib` ;
+- `results/mfcc_svm/svm_model_noise_<feature_set>.joblib`.
+
+S’ils sont absents, il faut d’abord exécuter le script sans mode d’évaluation supplémentaire. Cette première exécution entraîne et sauvegarde les modèles, mais lance également automatiquement les tests associés à `run_feature_set`. Il n’existe actuellement aucun mode CLI « entraînement seulement ».
+
 ## Métriques
 
 Nous rapporterons notamment :

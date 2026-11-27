@@ -34,6 +34,7 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 CSV_PATH = DATA / "crema_d_splits.csv"
 PAIRINGS = DATA / "pairings"
 NOISE_CSV = DATA / "noise_splits.csv"
+RAVDESS_CSV = DATA / "ravdess_meta.csv"
 
 # Load the existing metadata
 df = pd.read_csv(CSV_PATH)
@@ -189,6 +190,14 @@ class Train_SVM():
             pairs = pd.read_csv(PAIRINGS / "test_unseen_pairs.csv")
             return self.extract_noisy(pairs)
 
+        elif test in ["ravdess_speech", "ravdess_song"]:
+            vocal_channel = test.removeprefix("ravdess_")
+            ravdess_df = pd.read_csv(RAVDESS_CSV)
+            ravdess_df = ravdess_df[
+                ravdess_df["vocal_channel"] == vocal_channel
+            ]
+            return self.extract_clean(ravdess_df)
+
         else:
             raise ValueError(f"Unknown test type: {test}")
 
@@ -243,17 +252,18 @@ class Train_SVM():
         X_test, y_test = self.load_test_data(test)
         self.validate_dimensions(X_test, f"{condition} test")
         predictions = self.best_model.predict(X_test)
+        evaluation_labels = [label for label in EMOTIONS if label in set(y_test)]
 
         accuracy = accuracy_score(y_test, predictions)
         macro_f1 = f1_score(
             y_test, predictions,
-            labels=EMOTIONS,
+            labels=evaluation_labels,
             average="macro",
             zero_division=0
         )
         report = classification_report(
             y_test, predictions,
-            labels=EMOTIONS,
+            labels=evaluation_labels,
             zero_division=0
         )
 
@@ -273,7 +283,7 @@ class Train_SVM():
             self.best_model,
             X_test,
             y_test,
-            labels=EMOTIONS,
+            labels=evaluation_labels,
             xticks_rotation=45
         )
 
@@ -339,6 +349,14 @@ def main():
             "on clean, seen-noise, and unseen-noise test sets."
         ),
     )
+    parser.add_argument(
+        "--evaluate-ravdess",
+        action="store_true",
+        help=(
+            "Load both saved training regimes and evaluate them on clean "
+            "RAVDESS speech and song recordings."
+        ),
+    )
     args = parser.parse_args()
 
     selected = FEATURE_SETS if args.feature_set == "all" else [args.feature_set]
@@ -347,6 +365,16 @@ def main():
               f"({feature_dimension(feature_set)} dimensions)")
         if args.cross_evaluate:
             cross_evaluate_feature_set(feature_set)
+        elif args.evaluate_ravdess:
+            for train_mode, train_name in [("no_noise", "clean"), ("noise", "noise")]:
+                svm = Train_SVM(mode=train_mode, feature_set=feature_set)
+                svm.load_model()
+                for vocal_channel in ("speech", "song"):
+                    svm.evaluate(
+                        test=f"ravdess_{vocal_channel}",
+                        condition=f"train {train_name} / test RAVDESS {vocal_channel}",
+                        output_tag=f"train_{train_name}_test_ravdess_{vocal_channel}",
+                    )
         else:
             run_feature_set(feature_set)
 

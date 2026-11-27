@@ -1,0 +1,16 @@
+mfcc_all + SVM - Train clean / test ravdess speech - 1056 audios
+Accuracy : 0.2159
+Macro-F1 : 0.1217
+
+              precision    recall  f1-score   support
+
+       anger       0.20      0.68      0.31       192
+     disgust       0.06      0.03      0.04       192
+        fear       0.30      0.47      0.37       192
+       happy       0.11      0.01      0.01       192
+     neutral       0.00      0.00      0.00        96
+         sad       0.00      0.00      0.00       192
+
+    accuracy                           0.22      1056
+   macro avg       0.11      0.20      0.12      1056
+weighted avg       0.12      0.22      0.13      1056

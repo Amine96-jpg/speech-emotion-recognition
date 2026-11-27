@@ -1,0 +1,15 @@
+mfcc_all + SVM - Train noise / test ravdess song - 828 audios
+Accuracy : 0.2524
+Macro-F1 : 0.1189
+
+              precision    recall  f1-score   support
+
+       anger       0.27      0.98      0.42       184
+        fear       0.21      0.15      0.18       184
+       happy       0.00      0.00      0.00       184
+     neutral       0.00      0.00      0.00        92
+         sad       0.00      0.00      0.00       184
+
+    accuracy                           0.25       828
+   macro avg       0.10      0.23      0.12       828
+weighted avg       0.11      0.25      0.13       828
