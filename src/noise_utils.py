@@ -4,6 +4,9 @@ def add_noise_at_snr(speech, noise, snr_db=10):
     speech = np.asarray(speech, dtype=np.float64)
     noise = np.asarray(noise, dtype=np.float64)
 
+    if snr_db is None : 
+        return speech.astype(np.float32)
+        
     if len(speech) != len(noise):
         raise ValueError("Speech and noise must have same length")
 

@@ -43,6 +43,7 @@ def get_args():
     parser.add_argument("--weight_decay", type=float, default=0)
     parser.add_argument("--num_workers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--no_noise_train", action="store_true", default=False)
 
     # WandB
     parser.add_argument("--wandb_project", type=str, default="emotion-recognition")
@@ -54,10 +55,11 @@ def get_args():
 
 
 class CremaDDatasetTrain(Dataset):
-    def __init__(self, df, df_noise, processor):
+    def __init__(self, df, df_noise, processor, no_noise_train=False):
         self.df = df.reset_index(drop=True)
         self.df_noise = df_noise
         self.processor = processor
+        self.no_noise_train = no_noise_train
 
     def __len__(self):
         return len(self.df)
@@ -69,14 +71,14 @@ class CremaDDatasetTrain(Dataset):
         label = LABEL_TO_ID[row["label"]]
 
         waveform, _ = soundfile.read(filepath)
-
-        random_noise = random.randint(0, len(self.df_noise) -1)
-        filepath_noise = self.df_noise.iloc[random_noise]["filepath"]
-        waveform_noise, _ = soundfile.read(filepath_noise)
-
-        random_strength = random.random()
-
-        waveform += waveform_noise * random_strength
+        if not self.no_noise_train:
+            random_noise = random.randint(0, len(self.df_noise) -1)
+            filepath_noise = self.df_noise.iloc[random_noise]["filepath"]
+            waveform_noise, _ = soundfile.read(filepath_noise)
+    
+            random_strength = random.random()
+    
+            waveform += waveform_noise * random_strength
 
         out = self.processor(
         waveform, 
@@ -165,7 +167,15 @@ def compute_metrics(eval_pred):
     }
 
 
-def test_metrics(predictions_output, test_case):
+def test_metrics(predictions_output, test_case, no_noise_train):
+    noise_train = ""
+    if no_noise_train : 
+        noise_train = "entraîné sans bruit"
+    else : 
+        noise_train = "entraîné avec bruit"
+        
+    print(noise_train)
+    print(test_case)
     print("Test Metrics:", predictions_output.metrics)
     
     logits = predictions_output.predictions
@@ -195,19 +205,21 @@ def test_metrics(predictions_output, test_case):
     )
     plt.xlabel("Prédiction", fontsize=12)
     plt.ylabel("Réalité", fontsize=12)
-    if test_case == "seen" : 
-        plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit vu", fontsize=14)
-    elif test_case == "unseen" : 
-        plt.title("Matrice de confusion - Word2Vec2 CremaD sur du bruit non-vu", fontsize=14)
-    elif test_case == "no_noise" : 
-        plt.title("Matrice de confusion - Word2Vec2 CremaD sans bruit", fontsize=14)
-    elif test_case == "ravdess_speech" : 
-        plt.title("Matrice de confusion - Word2Vec2 Ravdess sur paroles", fontsize=14)
-    else : 
-        plt.title("Matrice de confusion - Word2Vec2 Ravdess sur chant", fontsize=14)
         
+    if test_case == "seen" : 
+        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} CremaD sur du bruit vu", fontsize=14)
+    elif test_case == "unseen" : 
+        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} CremaD sur du bruit non-vu", fontsize=14)
+    elif test_case == "no_noise" : 
+        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} CremaD sans bruit", fontsize=14)
+    elif test_case == "ravdess_speech" : 
+        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} Ravdess sur paroles", fontsize=14)
+    else : 
+        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} Ravdess sur chant", fontsize=14)
+            
     plt.tight_layout()
-    plt.savefig(f"../results/confusion_matrix_wav2vec2_{test_case}.png", dpi=300)
+    noise_train = noise_train.replace(" ", "_")
+    plt.savefig(f"../results/confusion_matrix_wav2vec2_{noise_train}_{test_case}.png", dpi=300)
     plt.show()
 
 
@@ -232,7 +244,7 @@ def main():
     df_test_seen = pd.read_csv("../data/pairings/test_seen_pairs.csv")
     df_test_unseen = pd.read_csv("../data/pairings/test_unseen_pairs.csv")
     df_test_no_noise = df_test_seen.copy()
-    df_test_no_noise["snr_db"] = 0
+    df_test_no_noise["snr_db"] = None
     df_ravdess = pd.read_csv("../data/ravdess_meta.csv")
     
     df_crema_d_train = df_crema_d[df_crema_d['split'] == 'train']
@@ -244,8 +256,8 @@ def main():
     df_ravdess_speech = df_ravdess[df_ravdess['vocal_channel'] == 'speech']
     df_ravdess_song = df_ravdess[df_ravdess['vocal_channel'] == 'song']
 
-    train_dataset = CremaDDatasetTrain(df_crema_d_train, df_noise_train, processor)
-    val_dataset = CremaDDatasetTrain(df_crema_d_val, df_noise_val, processor)
+    train_dataset = CremaDDatasetTrain(df_crema_d_train, df_noise_train, processor, args.no_noise_train)
+    val_dataset = CremaDDatasetTrain(df_crema_d_val, df_noise_val, processor, args.no_noise_train)
     test_unseen_dataset = CremaDDatasetTest(df_test_unseen, processor)
     test_seen_dataset = CremaDDatasetTest(df_test_seen, processor)
     test_no_noise_dataset = CremaDDatasetTest(df_test_no_noise, processor)
@@ -312,16 +324,17 @@ def main():
     trainer.train()
 
     # Test
-    predictions_output = trainer.predict(test_seen_dataset)
-    test_metrics(predictions_output, test_case = "seen")
+    if not args.no_noise_train : 
+        predictions_output = trainer.predict(test_seen_dataset)
+        test_metrics(predictions_output, "seen", args.no_noise_train)
     predictions_output = trainer.predict(test_unseen_dataset)
-    test_metrics(predictions_output, test_case = "unseen")
+    test_metrics(predictions_output, "unseen", args.no_noise_train)
     predictions_output = trainer.predict(test_no_noise_dataset)
-    test_metrics(predictions_output, test_case = "no_noise")
+    test_metrics(predictions_output, "no_noise", args.no_noise_train)
     predictions_output = trainer.predict(test_ravdess_speech_dataset)
-    test_metrics(predictions_output, test_case = "ravdess_speech")
+    test_metrics(predictions_output, "ravdess_speech", args.no_noise_train)
     predictions_output = trainer.predict(test_ravdess_song_dataset)
-    test_metrics(predictions_output, test_case = "ravdess_song")
+    test_metrics(predictions_output, "ravdess_song", args.no_noise_train)
 
     if not args.no_wandb:
         wandb.finish()
