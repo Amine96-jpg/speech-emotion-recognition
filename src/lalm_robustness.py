@@ -10,7 +10,7 @@ import torch
 
 from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
 
-import lalm_qwen as base
+import lalm_clean_harmonise as base
 from lalm_labels import verifier_reponse
 from noise_utils import add_noise_at_snr
 
