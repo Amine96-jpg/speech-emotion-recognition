@@ -1,0 +1,16 @@
+mfcc_all + SVM - Train clean / test unseen - 820 audios
+Accuracy : 0.3037
+Macro-F1 : 0.2603
+
+              precision    recall  f1-score   support
+
+       anger       0.65      0.09      0.16       140
+     disgust       0.26      0.53      0.35       140
+        fear       0.27      0.51      0.35       140
+       happy       0.31      0.04      0.06       140
+     neutral       0.25      0.15      0.19       120
+         sad       0.42      0.48      0.45       140
+
+    accuracy                           0.30       820
+   macro avg       0.36      0.30      0.26       820
+weighted avg       0.36      0.30      0.26       820

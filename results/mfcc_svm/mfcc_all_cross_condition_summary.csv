@@ -1,0 +1,7 @@
+train_condition,test_condition,accuracy,macro_f1,n_test,snr_db
+clean,clean,0.4854,0.4813,820,
+clean,seen_noise,0.2866,0.2534,820,10
+clean,unseen_noise,0.3037,0.2603,820,10
+noise,clean,0.3744,0.3320,820,
+noise,seen_noise,0.4073,0.3966,820,10
+noise,unseen_noise,0.4085,0.3987,820,10

@@ -1,0 +1,16 @@
+mfcc_all + SVM - Train noise / test seen - 820 audios
+Accuracy : 0.4073
+Macro-F1 : 0.3966
+
+              precision    recall  f1-score   support
+
+       anger       0.48      0.66      0.56       140
+     disgust       0.31      0.31      0.31       140
+        fear       0.43      0.41      0.42       140
+       happy       0.34      0.31      0.33       140
+     neutral       0.33      0.24      0.28       120
+         sad       0.48      0.49      0.49       140
+
+    accuracy                           0.41       820
+   macro avg       0.40      0.40      0.40       820
+weighted avg       0.40      0.41      0.40       820

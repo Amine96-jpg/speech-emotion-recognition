@@ -229,7 +229,17 @@ class Train_SVM():
         print("Best Validation Macro-F1:", best_score)
         print("\nModel saved successfully.")
 
-    def evaluate(self, test, condition):
+    def load_model(self):
+        """Load a previously trained model for evaluation-only runs."""
+        model_path = RESULTS / f"svm_model_{self.mode}_{self.feature_set}.joblib"
+        if not model_path.exists():
+            raise FileNotFoundError(
+                f"No trained model found at {model_path}. Run training first."
+            )
+        self.best_model = joblib.load(model_path)
+        print("Loaded model:", model_path)
+
+    def evaluate(self, test, condition, output_tag=None):
         X_test, y_test = self.load_test_data(test)
         self.validate_dimensions(X_test, f"{condition} test")
         predictions = self.best_model.predict(X_test)
@@ -253,7 +263,8 @@ class Train_SVM():
             f"Macro-F1 : {macro_f1:.4f}\n\n"
             f"{report}"
         )
-        metrics_path = RESULTS / f"{self.feature_set}_svm_{condition}_metrics.txt"
+        output_tag = output_tag or condition
+        metrics_path = RESULTS / f"{self.feature_set}_svm_{output_tag}_metrics.txt"
         metrics_path.write_text(metrics, encoding="utf-8")
         print(f"\n{metrics}")
         print("Metrics saved to:", metrics_path)
@@ -267,7 +278,7 @@ class Train_SVM():
         )
 
         plt.tight_layout()
-        matrix_path = RESULTS / f"{self.feature_set}_svm_confusion_matrix_{condition}.png"
+        matrix_path = RESULTS / f"{self.feature_set}_svm_confusion_matrix_{output_tag}.png"
         plt.savefig(matrix_path, dpi=300)
         plt.close()
         print("Confusion matrix saved to:", matrix_path)
@@ -286,6 +297,32 @@ def run_feature_set(feature_set):
     noise_svm.evaluate(test="noise_unseen", condition="unseen")
 
 
+def cross_evaluate_feature_set(feature_set):
+    """Evaluate both saved training regimes on all three test conditions.
+
+    Explicit train/test names avoid the ambiguity of the legacy result files,
+    whose filenames identify only the test condition.
+    """
+    evaluations = [
+        ("no_noise", "clean", "no_noise"),
+        ("no_noise", "seen", "noise_seen"),
+        ("no_noise", "unseen", "noise_unseen"),
+        ("noise", "clean", "no_noise"),
+        ("noise", "seen", "noise_seen"),
+        ("noise", "unseen", "noise_unseen"),
+    ]
+
+    for train_mode, test_name, test_type in evaluations:
+        svm = Train_SVM(mode=train_mode, feature_set=feature_set)
+        svm.load_model()
+        train_name = "clean" if train_mode == "no_noise" else "noise"
+        svm.evaluate(
+            test=test_type,
+            condition=f"train {train_name} / test {test_name}",
+            output_tag=f"train_{train_name}_test_{test_name}",
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Train MFCC SVM ablations.")
     parser.add_argument(
@@ -294,13 +331,24 @@ def main():
         default="mfcc_all",
         help="Feature configuration to train, or 'all' to run every ablation.",
     )
+    parser.add_argument(
+        "--cross-evaluate",
+        action="store_true",
+        help=(
+            "Load existing models and evaluate clean- and noise-trained models "
+            "on clean, seen-noise, and unseen-noise test sets."
+        ),
+    )
     args = parser.parse_args()
 
     selected = FEATURE_SETS if args.feature_set == "all" else [args.feature_set]
     for feature_set in selected:
         print(f"\nRunning feature set: {feature_set} "
               f"({feature_dimension(feature_set)} dimensions)")
-        run_feature_set(feature_set)
+        if args.cross_evaluate:
+            cross_evaluate_feature_set(feature_set)
+        else:
+            run_feature_set(feature_set)
 
 
 if __name__ == "__main__":
