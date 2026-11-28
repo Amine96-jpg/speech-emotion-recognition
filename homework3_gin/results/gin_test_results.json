@@ -1,0 +1,9 @@
+{
+    "model": "GIN",
+    "test_graphs": 10000,
+    "correct_predictions": 9087,
+    "test_loss": 0.2920389228463173,
+    "test_accuracy": 0.9087,
+    "trainable_parameters": 22090,
+    "evaluation_time_seconds": 1.2733447551727295
+}
