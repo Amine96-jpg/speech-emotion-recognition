@@ -55,3 +55,6 @@ data/preprocessed/
 *.out
 *.err
 slurm-*.out
+
+# script temporaire pour générer les graphes pour ppt
+plot_ablation.py
