@@ -12,8 +12,8 @@ import matplotlib.pyplot as plt
 from scipy.stats import binomtest
 from sklearn.metrics import accuracy_score, f1_score, recall_score
 
-ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "results"
+ROOT = Path(__file__).resolve().parents[3]
+RESULTS = ROOT / "experiments" / "qwen_audio" / "results"
 
 df = pd.read_csv(
     RESULTS / "lalm_listen.csv",

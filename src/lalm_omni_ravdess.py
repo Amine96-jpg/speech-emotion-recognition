@@ -9,7 +9,7 @@ import librosa
 import pandas as pd
 import torch
 
-from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
+from transformers import Qwen2_5OmniProcessor, Qwen2_5OmniThinkerForConditionalGeneration
 from lalm_labels import verifier_reponse
 
 
@@ -17,15 +17,16 @@ from lalm_labels import verifier_reponse
 # Configuration
 # --------------------------------------------------
 
-MODEL_ID = "Qwen/Qwen2-Audio-7B-Instruct"
+MODEL_ID = "Qwen/Qwen2.5-Omni-7B"
+REVISION = "ae9e1690543ffd5c0221dc27f79834d0294cba00"
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROMPT_PATH = PROJECT_ROOT / "configs" / "lalm_prompt.txt"
 SPLITS_PATH = PROJECT_ROOT / "data" / "ravdess_meta.csv"
 
 AUDIO_DIR = PROJECT_ROOT / "data" / "preprocessed" / "ravdess"
-RESULTS_DIR = PROJECT_ROOT / "results"
-RESULTS_PATH = RESULTS_DIR / "lalm_ravdess.csv"
+RESULTS_DIR = PROJECT_ROOT / "results" / "qwen_omni"
+RESULTS_PATH = RESULTS_DIR / "lalm_omni_ravdess.csv"
 
 COLONNES = [
     "filename",
@@ -67,7 +68,7 @@ def preparer_conversation(fichier_audio, prompt):
             "content": [
                 {
                     "type": "audio",
-                    "audio_url": str(fichier_audio),
+                    "audio": str(fichier_audio),
                 },
                 {
                     "type": "text",
@@ -97,12 +98,11 @@ def predire(fichier_audio, prompt, processor, model):
     inputs = processor(
         text=texte,
         audio=[audio],
-        sampling_rate=sampling_rate,
         return_tensors="pt",
         padding=True,
     )
 
-    inputs = inputs.to(model.device)
+    inputs = inputs.to("cuda:0").to(torch.bfloat16)
 
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -112,8 +112,11 @@ def predire(fichier_audio, prompt, processor, model):
     with torch.inference_mode():
         generated_ids = model.generate(
             **inputs,
-            max_new_tokens=30,
+            max_new_tokens=5,
             do_sample=False,
+            eos_token_id=processor.tokenizer.eos_token_id,
+            pad_token_id=processor.tokenizer.pad_token_id,
+            use_cache=True,
         )
 
     if torch.cuda.is_available():
@@ -194,13 +197,21 @@ def main():
         )
 
     print("\nChargement du processor...")
-    processor = AutoProcessor.from_pretrained(MODEL_ID)
+    processor = Qwen2_5OmniProcessor.from_pretrained(
+        MODEL_ID,
+        revision=REVISION,
+        local_files_only=True,
+    )
 
     print("Chargement du modèle...")
-    model = Qwen2AudioForConditionalGeneration.from_pretrained(
+    model = Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
         MODEL_ID,
-        torch_dtype=torch.bfloat16,
+        revision=REVISION,
+        local_files_only=True,
+        dtype=torch.bfloat16,
         device_map="auto",
+        max_memory={0: "9GiB", "cpu": "24GiB"},
+        attn_implementation="sdpa",
     )
     model.eval()
 
@@ -246,7 +257,7 @@ def main():
             f"[{numero}/{len(restants)}] "
             f"{exemple['filename']} | "
             f"vérité={vraie_emotion} | "
-            f"Qwen={reponse_brute!r} | "
+            f"Omni={reponse_brute!r} | "
             f"prediction={prediction} | "
             f"correcte={correcte} | "
             f"latence={latence:.2f}s",

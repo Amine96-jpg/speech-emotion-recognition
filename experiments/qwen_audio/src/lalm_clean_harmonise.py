@@ -10,6 +10,9 @@ import pandas as pd
 import torch
 
 from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[3] / 'src'))
 from lalm_labels import verifier_reponse
 
 
@@ -19,12 +22,12 @@ from lalm_labels import verifier_reponse
 
 MODEL_ID = "Qwen/Qwen2-Audio-7B-Instruct"
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 PROMPT_PATH = PROJECT_ROOT / "configs" / "lalm_prompt.txt"
 SPLITS_PATH = PROJECT_ROOT / "data" / "crema_d_splits.csv"
 
 AUDIO_DIR = PROJECT_ROOT / "data" / "preprocessed" / "crema-d"
-RESULTS_DIR = PROJECT_ROOT / "results"
+RESULTS_DIR = PROJECT_ROOT / "experiments" / "qwen_audio" / "results"
 RESULTS_PATH = RESULTS_DIR / "lalm_clean_harmonise.csv"
 
 COLONNES = [

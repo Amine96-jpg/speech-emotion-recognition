@@ -11,15 +11,18 @@ import torch
 from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
 
 import lalm_clean_harmonise as base
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[3] / 'src'))
 from lalm_labels import verifier_reponse
 from noise_utils import add_noise_at_snr
 
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 PAIRINGS_DIR = ROOT / "data" / "pairings"
 SPEECH_DIR = ROOT / "data" / "preprocessed" / "crema-d"
 NOISE_DIR = ROOT / "data" / "preprocessed" / "noise"
-RESULTS_DIR = ROOT / "results"
+RESULTS_DIR = ROOT / "experiments" / "qwen_audio" / "results"
 
 
 def charger_paires(condition):
