@@ -1,91 +1,90 @@
-{'train_runtime': '4407', 'train_samples_per_second': '19.77', 'train_steps_per_second': '0.619', 'train_loss': '3.793', 'epoch': '15'}
-
-Seen : 
-
-Test Metrics: {'test_loss': 0.7591586709022522, 'test_accuracy': 0.7475609756097561, 'test_f1': 0.7489986130261731, 'test_runtime': 20.0286, 'test_samples_per_second': 40.941, 'test_steps_per_second': 5.143}
+{'train_runtime': '3796', 'train_samples_per_second': '22.95', 'train_steps_per_second': '0.719', 'train_loss': '3.789', 'epoch': '15'}
+entraîné avec bruit
+seen
+Test Metrics: {'test_loss': 0.7516933679580688, 'test_accuracy': 0.748780487804878, 'test_f1': 0.7500533988610997, 'test_runtime': 27.9168, 'test_samples_per_second': 29.373, 'test_steps_per_second': 3.69}
 
 Classification Report:
               precision    recall  f1-score   support
 
-       anger       0.80      0.89      0.84       140
-     disgust       0.84      0.72      0.78       140
-        fear       0.65      0.71      0.68       140
-       happy       0.77      0.70      0.73       140
-     neutral       0.81      0.83      0.82       120
-         sad       0.65      0.64      0.65       140
+       anger       0.80      0.87      0.84       140
+     disgust       0.82      0.70      0.75       140
+        fear       0.66      0.73      0.69       140
+       happy       0.77      0.72      0.74       140
+     neutral       0.80      0.82      0.81       120
+         sad       0.67      0.66      0.66       140
 
     accuracy                           0.75       820
    macro avg       0.75      0.75      0.75       820
 weighted avg       0.75      0.75      0.75       820
 
-Unseen : 
-
-Test Metrics: {'test_loss': 0.7988334894180298, 'test_accuracy': 0.7182926829268292, 'test_f1': 0.7199233066430666, 'test_runtime': 8.4942, 'test_samples_per_second': 96.536, 'test_steps_per_second': 12.126}
+entraîné avec bruit
+unseen
+Test Metrics: {'test_loss': 0.7847543358802795, 'test_accuracy': 0.7219512195121951, 'test_f1': 0.7238153353150776, 'test_runtime': 7.8692, 'test_samples_per_second': 104.203, 'test_steps_per_second': 13.089}
 
 Classification Report:
               precision    recall  f1-score   support
 
-       anger       0.77      0.84      0.80       140
-     disgust       0.85      0.70      0.77       140
-        fear       0.60      0.66      0.63       140
-       happy       0.70      0.66      0.68       140
-     neutral       0.75      0.84      0.80       120
-         sad       0.65      0.62      0.64       140
+       anger       0.77      0.81      0.79       140
+     disgust       0.81      0.69      0.75       140
+        fear       0.62      0.68      0.65       140
+       happy       0.72      0.70      0.71       140
+     neutral       0.78      0.84      0.81       120
+         sad       0.66      0.63      0.64       140
 
     accuracy                           0.72       820
-   macro avg       0.72      0.72      0.72       820
+   macro avg       0.73      0.72      0.72       820
 weighted avg       0.72      0.72      0.72       820
 
-Clean : 
-
-Test Metrics: {'test_loss': 0.8707741498947144, 'test_accuracy': 0.7048780487804878, 'test_f1': 0.7029597385340223, 'test_runtime': 5.661, 'test_samples_per_second': 144.851, 'test_steps_per_second': 18.195}
-
-Classification Report:
-              precision    recall  f1-score   support
-
-       anger       0.74      0.89      0.81       140
-     disgust       0.79      0.66      0.72       140
-        fear       0.62      0.64      0.63       140
-       happy       0.71      0.62      0.66       140
-     neutral       0.73      0.87      0.79       120
-         sad       0.65      0.57      0.61       140
-
-    accuracy                           0.70       820
-   macro avg       0.71      0.71      0.70       820
-weighted avg       0.70      0.70      0.70       820
-
-RAVDESS speech : 
-
-Test Metrics: {'test_loss': 1.159257411956787, 'test_accuracy': 0.5918560606060606, 'test_f1': 0.5641537345650034, 'test_runtime': 18.9785, 'test_samples_per_second': 55.642, 'test_steps_per_second': 6.955}
+entraîné avec bruit
+no_noise
+Test Metrics: {'test_loss': 0.7674209475517273, 'test_accuracy': 0.748780487804878, 'test_f1': 0.7506372155838453, 'test_runtime': 8.9906, 'test_samples_per_second': 91.206, 'test_steps_per_second': 11.456}
 
 Classification Report:
               precision    recall  f1-score   support
 
-       anger       0.50      0.96      0.65       192
-     disgust       0.90      0.49      0.63       192
-        fear       0.50      0.85      0.63       192
-       happy       0.80      0.40      0.53       192
-     neutral       0.65      0.91      0.76        96
-         sad       1.00      0.10      0.18       192
+       anger       0.76      0.86      0.81       140
+     disgust       0.83      0.72      0.77       140
+        fear       0.62      0.74      0.68       140
+       happy       0.81      0.73      0.77       140
+     neutral       0.81      0.82      0.81       120
+         sad       0.70      0.64      0.67       140
+
+    accuracy                           0.75       820
+   macro avg       0.76      0.75      0.75       820
+weighted avg       0.75      0.75      0.75       820
+
+entraîné avec bruit
+ravdess_speech
+Test Metrics: {'test_loss': 1.1856352090835571, 'test_accuracy': 0.5861742424242424, 'test_f1': 0.5599023800367254, 'test_runtime': 26.1633, 'test_samples_per_second': 40.362, 'test_steps_per_second': 5.045}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.48      0.97      0.64       192
+     disgust       0.88      0.48      0.62       192
+        fear       0.50      0.81      0.62       192
+       happy       0.75      0.43      0.54       192
+     neutral       0.67      0.89      0.77        96
+         sad       1.00      0.09      0.16       192
 
     accuracy                           0.59      1056
-   macro avg       0.72      0.62      0.56      1056
-weighted avg       0.73      0.59      0.55      1056
+   macro avg       0.71      0.61      0.56      1056
+weighted avg       0.72      0.59      0.54      1056
 
-RAVDESS song : 
-
-Test Metrics: {'test_loss': 1.9382187128067017, 'test_accuracy': 0.4214975845410628, 'test_f1': 0.2792518871828535, 'test_runtime': 18.1409, 'test_samples_per_second': 45.643, 'test_steps_per_second': 5.733}
+entraîné avec bruit
+ravdess_song
+Test Metrics: {'test_loss': 2.0267093181610107, 'test_accuracy': 0.40458937198067635, 'test_f1': 0.25246093628676575, 'test_runtime': 19.1265, 'test_samples_per_second': 43.291, 'test_steps_per_second': 5.437}
 
 Classification Report:
               precision    recall  f1-score   support
 
-       anger       0.47      0.97      0.63       184
+       anger       0.45      0.98      0.62       184
      disgust       0.00      0.00      0.00         0
-        fear       0.38      0.53      0.44       184
-       happy       0.39      0.31      0.35       184
-     neutral       0.60      0.13      0.21        92
-         sad       0.67      0.02      0.04       184
+        fear       0.37      0.50      0.42       184
+       happy       0.39      0.30      0.34       184
+     neutral       0.47      0.08      0.13        92
+         sad       0.00      0.00      0.00       184
 
-    accuracy                           0.42       828
-   macro avg       0.42      0.33      0.28       828
-weighted avg       0.49      0.42      0.35       828
+    accuracy                           0.40       828
+   macro avg       0.28      0.31      0.25       828
+weighted avg       0.32      0.40      0.32       828
