@@ -1,13 +1,3 @@
-# SCRIPT HISTORIQUE — NE PAS EXECUTER
-# Ancienne evaluation Clean sur les audios bruts de CREMA-D.
-# Version officielle : src/lalm_clean_harmonise.py
-# Ce script est conserve uniquement pour la tracabilite.
-
-raise SystemExit(
-    "Script historique desactive. "
-    "Utiliser src/lalm_clean_harmonise.py."
-)
-
 
 from pathlib import Path
 import argparse
@@ -20,6 +10,9 @@ import pandas as pd
 import torch
 
 from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[3] / 'src'))
 from lalm_labels import verifier_reponse
 
 
@@ -29,16 +22,17 @@ from lalm_labels import verifier_reponse
 
 MODEL_ID = "Qwen/Qwen2-Audio-7B-Instruct"
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 PROMPT_PATH = PROJECT_ROOT / "configs" / "lalm_prompt.txt"
-SPLITS_PATH = PROJECT_ROOT / "data" / "crema_d_splits.csv"
-AUDIO_DIR = PROJECT_ROOT / "data" / "raw" / "crema-d"
+SPLITS_PATH = PROJECT_ROOT / "data" / "ravdess_meta.csv"
 
-RESULTS_DIR = PROJECT_ROOT / "results"
-RESULTS_PATH = RESULTS_DIR / "lalm_clean.csv"
+AUDIO_DIR = PROJECT_ROOT / "data" / "preprocessed" / "ravdess"
+RESULTS_DIR = PROJECT_ROOT / "experiments" / "qwen_audio" / "results"
+RESULTS_PATH = RESULTS_DIR / "lalm_ravdess.csv"
 
 COLONNES = [
     "filename",
+    "vocal_channel",
     "vraie_emotion",
     "reponse_brute",
     "prediction",
@@ -50,7 +44,7 @@ COLONNES = [
 
 def charger_test_set():
     df = pd.read_csv(SPLITS_PATH)
-    test_df = df[df["split"] == "test"].copy()
+    test_df = df.copy()
     return test_df.sort_values("filename").reset_index(drop=True)
 
 
@@ -240,6 +234,7 @@ def main():
 
         ligne = {
             "filename": exemple["filename"],
+            "vocal_channel": exemple["vocal_channel"],
             "vraie_emotion": vraie_emotion,
             "reponse_brute": reponse_brute,
             "prediction": prediction,

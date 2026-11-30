@@ -15,8 +15,8 @@ import pyarrow.parquet as pq
 import torch
 
 from transformers import (
-    AutoProcessor,
-    Qwen2AudioForConditionalGeneration,
+    Qwen2_5OmniProcessor,
+    Qwen2_5OmniThinkerForConditionalGeneration,
 )
 
 
@@ -24,12 +24,13 @@ from transformers import (
 # Configuration
 # --------------------------------------------------
 
-MODEL_ID = "Qwen/Qwen2-Audio-7B-Instruct"
+MODEL_ID = "Qwen/Qwen2.5-Omni-7B"
+REVISION = "ae9e1690543ffd5c0221dc27f79834d0294cba00"
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data" / "raw" / "listen" / "data"
-RESULTS_DIR = PROJECT_ROOT / "results"
-RESULTS_PATH = RESULTS_DIR / "lalm_listen.csv"
+RESULTS_DIR = PROJECT_ROOT / "results" / "qwen_omni"
+RESULTS_PATH = RESULTS_DIR / "lalm_omni_listen.csv"
 
 SEED = 42
 N_NEUTRAL = 300
@@ -400,7 +401,7 @@ def predire(exemple, processor, model):
 
         contenu.append({
             "type": "audio",
-            "audio_url": "listen_audio.wav",
+            "audio": "listen_audio.wav",
         })
 
     contenu.append({
@@ -427,7 +428,6 @@ def predire(exemple, processor, model):
 
     if audio is not None:
         kwargs["audio"] = [audio]
-        kwargs["sampling_rate"] = sampling_rate
 
     kwargs["return_attention_mask"] = True
 
@@ -438,7 +438,7 @@ def predire(exemple, processor, model):
             inputs["input_ids"]
         )
 
-    inputs = inputs.to(model.device)
+    inputs = inputs.to("cuda:0").to(torch.bfloat16)
 
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -449,8 +449,11 @@ def predire(exemple, processor, model):
 
         generated_ids = model.generate(
             **inputs,
-            max_new_tokens=30,
+            max_new_tokens=5,
             do_sample=False,
+            eos_token_id=processor.tokenizer.eos_token_id,
+            pad_token_id=processor.tokenizer.pad_token_id,
+            use_cache=True,
         )
 
     if torch.cuda.is_available():
@@ -638,16 +641,22 @@ def main():
 
     print("\nChargement du processor...")
 
-    processor = AutoProcessor.from_pretrained(
-        MODEL_ID
+    processor = Qwen2_5OmniProcessor.from_pretrained(
+        MODEL_ID,
+        revision=REVISION,
+        local_files_only=True,
     )
 
     print("Chargement du modele...")
 
-    model = Qwen2AudioForConditionalGeneration.from_pretrained(
+    model = Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
         MODEL_ID,
-        torch_dtype=torch.bfloat16,
+        revision=REVISION,
+        local_files_only=True,
+        dtype=torch.bfloat16,
         device_map="auto",
+        max_memory={0: "9GiB", "cpu": "24GiB"},
+        attn_implementation="sdpa",
     )
 
     model.eval()
@@ -735,7 +744,7 @@ def main():
             f"[{numero}/{len(restants)}] "
             f"{r['task_id']} | "
             f"reference={r['vraie_emotion']} | "
-            f"Qwen={reponse!r} | "
+            f"Omni={reponse!r} | "
             f"prediction={prediction} | "
             f"valide={valide} | "
             f"correcte={correcte} | "
