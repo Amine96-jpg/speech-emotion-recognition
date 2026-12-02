@@ -183,12 +183,18 @@ def test_metrics(predictions_output, test_case, no_noise_train):
     
     pred_labels = np.argmax(logits, axis=1)
     
+    labels = list(ID_TO_LABEL.keys())
+    target_names = list(ID_TO_LABEL.values())
+    if test_case == "ravdess_song":
+        labels = [label for label in labels if label != 1]
+        target_names = [name for name in target_names if name != "disgust"]
+        
     print("\nClassification Report:")
     print(classification_report(
         true_labels, 
         pred_labels, 
-        labels=list(ID_TO_LABEL.keys()),
-        target_names=list(ID_TO_LABEL.values()),
+        labels=labels,
+        target_names=target_names,
         zero_division=0,
         )
     )
@@ -219,7 +225,7 @@ def test_metrics(predictions_output, test_case, no_noise_train):
             
     plt.tight_layout()
     noise_train = noise_train.replace(" ", "_")
-    plt.savefig(f"../results/confusion_matrix_wav2vec2_{noise_train}_{test_case}.png", dpi=300)
+    plt.savefig(f"../results/wav2vec2/confusion_matrix_wav2vec2_{noise_train}_{test_case}.png", dpi=300)
     plt.show()
 
 
