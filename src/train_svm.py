@@ -279,11 +279,13 @@ class Train_SVM():
         print(f"\n{metrics}")
         print("Metrics saved to:", metrics_path)
 
-        ConfusionMatrixDisplay.from_estimator(
-            self.best_model,
-            X_test,
+        # Keep every model class in the confusion matrix, including classes
+        # absent from y_test but still predicted by the classifier.
+        ConfusionMatrixDisplay.from_predictions(
             y_test,
-            labels=evaluation_labels,
+            predictions,
+            labels=EMOTIONS,
+            display_labels=EMOTIONS,
             xticks_rotation=45
         )
 
