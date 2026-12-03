@@ -29,6 +29,7 @@ data/features/
 models/
 checkpoints/
 *.pt
+!/encdec_weights.pt
 *.pth
 *.bin
 *.safetensors
