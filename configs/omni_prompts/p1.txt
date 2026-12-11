@@ -1,0 +1,8 @@
+Identifie l’émotion exprimée par la voix du locuteur dans cet extrait audio.
+
+Analyse principalement les indices acoustiques et prosodiques : intonation, hauteur de la voix, énergie, rythme, débit et variations vocales. Ne te base pas uniquement sur les mots prononcés.
+
+Choisis exactement une étiquette parmi :
+anger, disgust, fear, happy, neutral, sad.
+
+Réponds uniquement avec l’étiquette choisie.

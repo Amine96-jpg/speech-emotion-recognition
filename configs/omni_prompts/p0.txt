@@ -1,0 +1,6 @@
+Identifie l’émotion exprimée par la voix du locuteur dans cet extrait audio.
+
+Choisis exactement une étiquette parmi :
+anger, disgust, fear, happy, neutral, sad.
+
+Réponds uniquement avec l’étiquette choisie.

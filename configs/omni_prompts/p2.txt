@@ -1,0 +1,14 @@
+Identifie l’émotion exprimée par la voix du locuteur dans cet extrait audio.
+
+Les émotions possibles sont :
+anger : colère, tension, irritation.
+disgust : dégoût, répulsion, aversion.
+fear : peur, inquiétude, appréhension.
+happy : joie, enthousiasme, satisfaction.
+neutral : absence d’émotion dominante.
+sad : tristesse, abattement, découragement.
+
+Choisis exactement une étiquette parmi :
+anger, disgust, fear, happy, neutral, sad.
+
+Réponds uniquement avec l’étiquette choisie.
