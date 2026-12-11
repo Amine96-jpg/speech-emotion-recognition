@@ -11,4 +11,4 @@
 module load gcc arrow opencv
 source ../.env/bin/activate
 
-python wav2vec2.py
+python wav2vec2.py --no_train

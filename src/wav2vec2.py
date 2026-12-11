@@ -44,6 +44,10 @@ def get_args():
     parser.add_argument("--num_workers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no_noise_train", action="store_true", default=False)
+    parser.add_argument("--model_path", type=str, default="../models/Wav2Vec2/best_noise_model")
+    parser.add_argument("--no_train", action="store_true", default=False)
+    parser.add_argument("--snr", type=int, default=10)
+    parser.add_argument("--test_snr_only", action="store_true", default=False)
 
     # WandB
     parser.add_argument("--wandb_project", type=str, default="emotion-recognition")
@@ -93,9 +97,10 @@ class CremaDDatasetTrain(Dataset):
         }
 
 class CremaDDatasetTest(Dataset):
-    def __init__(self, df, processor):
+    def __init__(self, df, processor, snr=10):
         self.df = df.reset_index(drop=True)
         self.processor = processor
+        self.snr = snr
 
     def __len__(self):
         return len(self.df)
@@ -105,14 +110,12 @@ class CremaDDatasetTest(Dataset):
 
         speech_filepath = row["speech_filepath"]
         noise_filepath = row["noise_filepath"]
-        snr_db = row["snr_db"]
         label = LABEL_TO_ID[row["label"]]
 
         waveform_speech, _ = soundfile.read(speech_filepath)
 
         waveform_noise, _ = soundfile.read(noise_filepath)
-
-        waveform = add_noise_at_snr(waveform_speech, waveform_noise, snr_db=snr_db)
+        waveform = add_noise_at_snr(waveform_speech, waveform_noise, snr_db=self.snr)
 
         out = self.processor(
         waveform, 
@@ -213,15 +216,17 @@ def test_metrics(predictions_output, test_case, no_noise_train):
     plt.ylabel("Réalité", fontsize=12)
         
     if test_case == "seen" : 
-        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} CremaD sur du bruit vu", fontsize=14)
+        plt.title(f"Matrice de confusion - Wav2Vec2 {noise_train} CremaD sur du bruit vu", fontsize=14)
     elif test_case == "unseen" : 
-        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} CremaD sur du bruit non-vu", fontsize=14)
+        plt.title(f"Matrice de confusion - Wav2Vec2 {noise_train} CremaD sur du bruit non-vu", fontsize=14)
     elif test_case == "no_noise" : 
-        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} CremaD sans bruit", fontsize=14)
+        plt.title(f"Matrice de confusion - Wav2Vec2 {noise_train} CremaD sans bruit", fontsize=14)
     elif test_case == "ravdess_speech" : 
-        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} Ravdess sur paroles", fontsize=14)
-    else : 
-        plt.title(f"Matrice de confusion - Word2Vec2 {noise_train} Ravdess sur chant", fontsize=14)
+        plt.title(f"Matrice de confusion - Wav2Vec2 {noise_train} Ravdess sur paroles", fontsize=14)
+    elif test_case == "ravdess_song" : 
+        plt.title(f"Matrice de confusion - Wav2Vec2 {noise_train} Ravdess sur chant", fontsize=14)
+    else :
+        plt.title(f"Matrice de confusion - Wav2Vec2 avec {test_case} CremaD sur du bruit non-vu", fontsize=14)
             
     plt.tight_layout()
     noise_train = noise_train.replace(" ", "_")
@@ -231,6 +236,8 @@ def test_metrics(predictions_output, test_case, no_noise_train):
 
 def main():
     args = get_args()
+    best_model_dir = Path(args.model_path)
+    use_wandb = not args.no_wandb and not args.no_train
 
     # Seeds
     random.seed(args.seed)
@@ -264,13 +271,13 @@ def main():
 
     train_dataset = CremaDDatasetTrain(df_crema_d_train, df_noise_train, processor, args.no_noise_train)
     val_dataset = CremaDDatasetTrain(df_crema_d_val, df_noise_val, processor, args.no_noise_train)
-    test_unseen_dataset = CremaDDatasetTest(df_test_unseen, processor)
+    test_unseen_dataset = CremaDDatasetTest(df_test_unseen, processor, args.snr)
     test_seen_dataset = CremaDDatasetTest(df_test_seen, processor)
     test_no_noise_dataset = CremaDDatasetTest(df_test_no_noise, processor)
     test_ravdess_speech_dataset = RavdessDatasetTest(df_ravdess_speech, processor)
     test_ravdess_song_dataset = RavdessDatasetTest(df_ravdess_song, processor)
-
-    # Model
+    
+           # Model
     model = AutoModelForAudioClassification.from_pretrained(
         MODEL_ID,
         num_labels=NUM_LABELS,
@@ -284,7 +291,7 @@ def main():
     early_stop_cb = EarlyStoppingCallback(early_stopping_patience = 3)
 
     # Initiliaze WandB
-    if not args.no_wandb:
+    if use_wandb:
         wandb.init(
             project=args.wandb_project,
             name=args.wandb_run_name,
@@ -313,36 +320,59 @@ def main():
         metric_for_best_model="accuracy",
         greater_is_better=True,
         logging_steps=50,
-        report_to="wandb" if not args.no_wandb else "none",
+        report_to="wandb" if use_wandb else "none",
         run_name=args.wandb_run_name,
     )
+    
+    if not args.no_train:
+        # Trainer
+        trainer = Trainer(
+            model=model,
+            args=training_args,
+            train_dataset=train_dataset,
+            eval_dataset=val_dataset,
+            compute_metrics=compute_metrics,
+            callbacks = [early_stop_cb],
+        )
+        trainer.train()
 
+        best_model_dir.mkdir(parents=True, exist_ok=True)
+        trainer.save_model(str(best_model_dir))
+        processor.save_pretrained(str(best_model_dir))
+    else : 
+        if not best_model_dir.exists():
+            raise FileNotFoundError(
+                f"Modèle introuvable : {best_model_dir}. Lance d'abord l'entraînement ou précise --model_path."
+            )
 
-    # Trainer
-    trainer = Trainer(
-        model=model,
-        args=training_args,
-        train_dataset=train_dataset,
-        eval_dataset=val_dataset,
-        compute_metrics=compute_metrics,
-        callbacks = [early_stop_cb],
-    )
-    trainer.train()
+        model = AutoModelForAudioClassification.from_pretrained(str(best_model_dir))
+        model.to(device)
+
+        trainer = Trainer(
+            model=model,
+            args=training_args,
+            compute_metrics=compute_metrics,
+            eval_dataset=val_dataset,
+        )
 
     # Test
-    if not args.no_noise_train : 
-        predictions_output = trainer.predict(test_seen_dataset)
-        test_metrics(predictions_output, "seen", args.no_noise_train)
-    predictions_output = trainer.predict(test_unseen_dataset)
-    test_metrics(predictions_output, "unseen", args.no_noise_train)
-    predictions_output = trainer.predict(test_no_noise_dataset)
-    test_metrics(predictions_output, "no_noise", args.no_noise_train)
-    predictions_output = trainer.predict(test_ravdess_speech_dataset)
-    test_metrics(predictions_output, "ravdess_speech", args.no_noise_train)
-    predictions_output = trainer.predict(test_ravdess_song_dataset)
-    test_metrics(predictions_output, "ravdess_song", args.no_noise_train)
+    if not args.test_snr_only : 
+        if not args.no_noise_train : 
+            predictions_output = trainer.predict(test_seen_dataset)
+            test_metrics(predictions_output, "seen", args.no_noise_train)
+        predictions_output = trainer.predict(test_no_noise_dataset)
+        test_metrics(predictions_output, "no_noise", args.no_noise_train)
+        predictions_output = trainer.predict(test_ravdess_speech_dataset)
+        test_metrics(predictions_output, "ravdess_speech", args.no_noise_train)
+        predictions_output = trainer.predict(test_ravdess_song_dataset)
+        test_metrics(predictions_output, "ravdess_song", args.no_noise_train)
+        predictions_output = trainer.predict(test_unseen_dataset)
+        test_metrics(predictions_output, "unseen", args.no_noise_train)
+    else : 
+        predictions_output = trainer.predict(test_unseen_dataset)
+        test_metrics(predictions_output, f"snr={args.snr}db", args.no_noise_train)
 
-    if not args.no_wandb:
+    if use_wandb:
         wandb.finish()
     print("\nDone!")
 

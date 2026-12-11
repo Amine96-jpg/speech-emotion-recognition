@@ -1,0 +1,300 @@
+entraîné avec bruit
+snr=-50db
+Test Metrics: {'test_loss': 2.553805112838745, 'test_model_preparation_time': 0.0045, 'test_accuracy': 0.17073170731707318, 'test_f1': 0.13291076746643307, 'test_runtime': 6.9447, 'test_samples_per_second': 118.076, 'test_steps_per_second': 14.832}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.14      0.04      0.06       140
+     disgust       0.13      0.14      0.14       140
+        fear       0.27      0.06      0.09       140
+       happy       0.18      0.13      0.15       140
+     neutral       0.13      0.06      0.08       120
+         sad       0.18      0.59      0.28       140
+
+    accuracy                           0.17       820
+   macro avg       0.17      0.17      0.13       820
+weighted avg       0.17      0.17      0.13       820
+
+
+Done!
+entraîné avec bruit
+snr=-45db
+Test Metrics: {'test_loss': 2.5408108234405518, 'test_model_preparation_time': 0.0045, 'test_accuracy': 0.17317073170731706, 'test_f1': 0.13518741625321182, 'test_runtime': 6.345, 'test_samples_per_second': 129.235, 'test_steps_per_second': 16.233}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.14      0.04      0.06       140
+     disgust       0.14      0.14      0.14       140
+        fear       0.24      0.05      0.08       140
+       happy       0.17      0.13      0.15       140
+     neutral       0.15      0.07      0.10       120
+         sad       0.19      0.59      0.28       140
+
+    accuracy                           0.17       820
+   macro avg       0.17      0.17      0.14       820
+weighted avg       0.17      0.17      0.14       820
+
+
+Done!
+entraîné avec bruit
+snr=-40db
+Test Metrics: {'test_loss': 2.504957914352417, 'test_model_preparation_time': 0.0045, 'test_accuracy': 0.18048780487804877, 'test_f1': 0.1470354932965756, 'test_runtime': 5.8754, 'test_samples_per_second': 139.565, 'test_steps_per_second': 17.531}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.15      0.04      0.07       140
+     disgust       0.13      0.14      0.13       140
+        fear       0.24      0.06      0.09       140
+       happy       0.17      0.14      0.15       140
+     neutral       0.18      0.12      0.14       120
+         sad       0.20      0.59      0.29       140
+
+    accuracy                           0.18       820
+   macro avg       0.18      0.18      0.15       820
+weighted avg       0.18      0.18      0.15       820
+
+
+Done!
+entraîné avec bruit
+snr=-35db
+Test Metrics: {'test_loss': 2.416187047958374, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.2048780487804878, 'test_f1': 0.1820562112801617, 'test_runtime': 5.8853, 'test_samples_per_second': 139.33, 'test_steps_per_second': 17.501}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.22      0.08      0.12       140
+     disgust       0.16      0.16      0.16       140
+        fear       0.30      0.06      0.11       140
+       happy       0.20      0.18      0.19       140
+     neutral       0.23      0.22      0.22       120
+         sad       0.20      0.53      0.29       140
+
+    accuracy                           0.20       820
+   macro avg       0.22      0.21      0.18       820
+weighted avg       0.22      0.20      0.18       820
+
+
+Done!
+entraîné avec bruit
+snr=-30db
+Test Metrics: {'test_loss': 2.297905683517456, 'test_model_preparation_time': 0.0044, 'test_accuracy': 0.2097560975609756, 'test_f1': 0.1957905438859887, 'test_runtime': 5.9169, 'test_samples_per_second': 138.586, 'test_steps_per_second': 17.408}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.34      0.14      0.20       140
+     disgust       0.19      0.19      0.19       140
+        fear       0.19      0.04      0.07       140
+       happy       0.21      0.22      0.22       140
+     neutral       0.22      0.26      0.23       120
+         sad       0.19      0.41      0.26       140
+
+    accuracy                           0.21       820
+   macro avg       0.22      0.21      0.20       820
+weighted avg       0.22      0.21      0.19       820
+
+
+Done!
+entraîné avec bruit
+snr=-25db
+Test Metrics: {'test_loss': 2.1107354164123535, 'test_model_preparation_time': 0.0045, 'test_accuracy': 0.2634146341463415, 'test_f1': 0.2574848230740884, 'test_runtime': 5.8939, 'test_samples_per_second': 139.127, 'test_steps_per_second': 17.476}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.44      0.29      0.35       140
+     disgust       0.26      0.23      0.24       140
+        fear       0.32      0.09      0.14       140
+       happy       0.25      0.34      0.29       140
+     neutral       0.24      0.31      0.27       120
+         sad       0.21      0.33      0.25       140
+
+    accuracy                           0.26       820
+   macro avg       0.29      0.26      0.26       820
+weighted avg       0.29      0.26      0.26       820
+
+
+Done!
+entraîné avec bruit
+snr=-20db
+Test Metrics: {'test_loss': 1.8273687362670898, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.3524390243902439, 'test_f1': 0.3487005612144845, 'test_runtime': 5.9019, 'test_samples_per_second': 138.939, 'test_steps_per_second': 17.452}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.51      0.39      0.44       140
+     disgust       0.40      0.30      0.34       140
+        fear       0.50      0.16      0.25       140
+       happy       0.28      0.47      0.35       140
+     neutral       0.33      0.43      0.38       120
+         sad       0.30      0.37      0.33       140
+
+    accuracy                           0.35       820
+   macro avg       0.39      0.35      0.35       820
+weighted avg       0.39      0.35      0.35       820
+
+
+Done!
+entraîné avec bruit
+snr=-15db
+Test Metrics: {'test_loss': 1.5626214742660522, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.4292682926829268, 'test_f1': 0.42890382122740367, 'test_runtime': 5.9066, 'test_samples_per_second': 138.829, 'test_steps_per_second': 17.438}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.60      0.51      0.55       140
+     disgust       0.46      0.31      0.37       140
+        fear       0.52      0.28      0.36       140
+       happy       0.31      0.51      0.39       140
+     neutral       0.40      0.57      0.47       120
+         sad       0.44      0.41      0.43       140
+
+    accuracy                           0.43       820
+   macro avg       0.46      0.43      0.43       820
+weighted avg       0.46      0.43      0.43       820
+
+
+Done!
+entraîné avec bruit
+snr=-10db
+Test Metrics: {'test_loss': 1.2615008354187012, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.5378048780487805, 'test_f1': 0.5395981902680572, 'test_runtime': 5.8926, 'test_samples_per_second': 139.158, 'test_steps_per_second': 17.48}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.69      0.64      0.66       140
+     disgust       0.54      0.40      0.46       140
+        fear       0.57      0.43      0.49       140
+       happy       0.39      0.58      0.46       140
+     neutral       0.59      0.72      0.65       120
+         sad       0.54      0.49      0.51       140
+
+    accuracy                           0.54       820
+   macro avg       0.55      0.54      0.54       820
+weighted avg       0.55      0.54      0.54       820
+
+
+Done!
+entraîné avec bruit
+snr=-5db
+Test Metrics: {'test_loss': 1.0269849300384521, 'test_model_preparation_time': 0.0045, 'test_accuracy': 0.6170731707317073, 'test_f1': 0.6189391383848136, 'test_runtime': 5.9369, 'test_samples_per_second': 138.12, 'test_steps_per_second': 17.349}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.73      0.75      0.74       140
+     disgust       0.72      0.48      0.58       140
+        fear       0.53      0.51      0.52       140
+       happy       0.50      0.66      0.57       140
+     neutral       0.73      0.79      0.76       120
+         sad       0.56      0.54      0.55       140
+
+    accuracy                           0.62       820
+   macro avg       0.63      0.62      0.62       820
+weighted avg       0.63      0.62      0.62       820
+
+
+Done!
+entraîné avec bruit
+snr=0db
+Test Metrics: {'test_loss': 0.9135971665382385, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.6463414634146342, 'test_f1': 0.6510847481891674, 'test_runtime': 7.6839, 'test_samples_per_second': 106.717, 'test_steps_per_second': 13.405}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.77      0.75      0.76       140
+     disgust       0.79      0.53      0.63       140
+        fear       0.53      0.63      0.58       140
+       happy       0.52      0.65      0.58       140
+     neutral       0.76      0.76      0.76       120
+         sad       0.62      0.58      0.60       140
+
+    accuracy                           0.65       820
+   macro avg       0.67      0.65      0.65       820
+weighted avg       0.66      0.65      0.65       820
+
+
+Done!
+entraîné avec bruit
+snr=5db
+Test Metrics: {'test_loss': 0.8731317520141602, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.6780487804878049, 'test_f1': 0.6842788596518976, 'test_runtime': 5.9638, 'test_samples_per_second': 137.495, 'test_steps_per_second': 17.271}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.84      0.74      0.78       140
+     disgust       0.85      0.54      0.66       140
+        fear       0.54      0.70      0.61       140
+       happy       0.58      0.69      0.63       140
+     neutral       0.81      0.78      0.80       120
+         sad       0.62      0.64      0.63       140
+
+    accuracy                           0.68       820
+   macro avg       0.71      0.68      0.68       820
+weighted avg       0.70      0.68      0.68       820
+
+
+Done!
+entraîné avec bruit
+snr=10db
+Test Metrics: {'test_loss': 0.8466832637786865, 'test_model_preparation_time': 0.0046, 'test_accuracy': 0.6829268292682927, 'test_f1': 0.6894682608497793, 'test_runtime': 5.8929, 'test_samples_per_second': 139.15, 'test_steps_per_second': 17.479}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.85      0.74      0.79       140
+     disgust       0.84      0.54      0.66       140
+        fear       0.55      0.73      0.62       140
+       happy       0.59      0.67      0.63       140
+     neutral       0.83      0.79      0.81       120
+         sad       0.60      0.64      0.62       140
+
+    accuracy                           0.68       820
+   macro avg       0.71      0.69      0.70       820
+weighted avg       0.71      0.68      0.69       820
+
+
+Done!
+entraîné avec bruit
+snr=15db
+Test Metrics: {'test_loss': 0.8297881484031677, 'test_model_preparation_time': 0.0044, 'test_accuracy': 0.7036585365853658, 'test_f1': 0.7094810277851847, 'test_runtime': 5.8831, 'test_samples_per_second': 139.383, 'test_steps_per_second': 17.508}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.85      0.76      0.80       140
+     disgust       0.85      0.56      0.67       140
+        fear       0.56      0.75      0.64       140
+       happy       0.64      0.69      0.66       140
+     neutral       0.84      0.82      0.83       120
+         sad       0.63      0.67      0.65       140
+
+    accuracy                           0.70       820
+   macro avg       0.73      0.71      0.71       820
+weighted avg       0.73      0.70      0.71       820
+
+
+Done!
+entraîné avec bruit
+snr=20db
+Test Metrics: {'test_loss': 0.8264597654342651, 'test_model_preparation_time': 0.0045, 'test_accuracy': 0.7012195121951219, 'test_f1': 0.7062132716754218, 'test_runtime': 5.9035, 'test_samples_per_second': 138.901, 'test_steps_per_second': 17.447}
+
+Classification Report:
+              precision    recall  f1-score   support
+
+       anger       0.85      0.76      0.80       140
+     disgust       0.86      0.55      0.67       140
+        fear       0.56      0.76      0.64       140
+       happy       0.66      0.68      0.67       140
+     neutral       0.82      0.80      0.81       120
+         sad       0.61      0.67      0.64       140
+
+    accuracy                           0.70       820
+   macro avg       0.73      0.70      0.71       820
+weighted avg       0.72      0.70      0.70       820
+
+
+Done!
