@@ -176,7 +176,7 @@ class Train_SVM():
                 "Delete the corresponding cache and extract the features again."
             )
 
-    def load_test_data(self, test):
+    def load_test_data(self, test, snr_db=None):
         test_df = df[df["split"] == "test"]
 
         if test == "no_noise":
@@ -184,10 +184,16 @@ class Train_SVM():
 
         elif test == "noise_seen":
             pairs = pd.read_csv(PAIRINGS / "test_seen_pairs.csv")
+            if snr_db is not None:
+                pairs = pairs.copy()
+                pairs["snr_db"] = snr_db
             return self.extract_noisy(pairs)
 
         elif test == "noise_unseen":
             pairs = pd.read_csv(PAIRINGS / "test_unseen_pairs.csv")
+            if snr_db is not None:
+                pairs = pairs.copy()
+                pairs["snr_db"] = snr_db
             return self.extract_noisy(pairs)
 
         elif test in ["ravdess_speech", "ravdess_song"]:
@@ -248,8 +254,8 @@ class Train_SVM():
         self.best_model = joblib.load(model_path)
         print("Loaded model:", model_path)
 
-    def evaluate(self, test, condition, output_tag=None):
-        X_test, y_test = self.load_test_data(test)
+    def evaluate(self, test, condition, output_tag=None, snr_db=None):
+        X_test, y_test = self.load_test_data(test, snr_db=snr_db)
         self.validate_dimensions(X_test, f"{condition} test")
         predictions = self.best_model.predict(X_test)
         evaluation_labels = [label for label in EMOTIONS if label in set(y_test)]
@@ -294,6 +300,17 @@ class Train_SVM():
         plt.savefig(matrix_path, dpi=300)
         plt.close()
         print("Confusion matrix saved to:", matrix_path)
+
+    def evaluate_unseen_snrs(self, snrs):
+        """Evaluate the saved model on CREMA-D unseen noise at each SNR."""
+        for snr_db in snrs:
+            snr_tag = str(snr_db).replace("-", "neg").replace(".", "p")
+            self.evaluate(
+                test="noise_unseen",
+                condition=f"train noise / test unseen noise at {snr_db} dB",
+                output_tag=f"train_noise_test_unseen_snr_{snr_tag}db",
+                snr_db=snr_db,
+            )
 
 
 def run_feature_set(feature_set):
@@ -359,6 +376,14 @@ def main():
             "RAVDESS speech and song recordings."
         ),
     )
+    parser.add_argument(
+        "--evaluate-unseen-snrs",
+        action="store_true",
+        help=(
+            "Evaluate the noise-trained model on CREMA-D unseen noise at "
+            "0, 5, 10, 15, and 20 dB."
+        ),
+    )
     args = parser.parse_args()
 
     selected = FEATURE_SETS if args.feature_set == "all" else [args.feature_set]
@@ -367,6 +392,12 @@ def main():
               f"({feature_dimension(feature_set)} dimensions)")
         if args.cross_evaluate:
             cross_evaluate_feature_set(feature_set)
+        elif args.evaluate_unseen_snrs:
+            if feature_set != "mfcc_all":
+                raise ValueError("--evaluate-unseen-snrs is for the full MFCC model (mfcc_all).")
+            svm = Train_SVM(mode="noise", feature_set=feature_set)
+            svm.load_model()
+            svm.evaluate_unseen_snrs([0, 5, 10, 15, 20])
         elif args.evaluate_ravdess:
             for train_mode, train_name in [("no_noise", "clean"), ("noise", "noise")]:
                 svm = Train_SVM(mode=train_mode, feature_set=feature_set)
