@@ -8,8 +8,8 @@
 #SBATCH --partition=batch_gpu
 #SBATCH --gres=shard:2
 
-# module load gcc arrow opencv
-# source ../.env/bin/activate
+module load gcc arrow opencv
+source ../.env/bin/activate
 
 python wav2vec2.py --no_train --test_snr_only --snr=-50
 

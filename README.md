@@ -103,6 +103,10 @@ Ce mode charge les deux modèles sauvegardés et évalue chacun sur les enregist
 
 S’ils sont absents, il faut d’abord exécuter le script sans mode d’évaluation supplémentaire. Cette première exécution entraîne et sauvegarde les modèles, mais lance également automatiquement les tests associés à `run_feature_set`. Il n’existe actuellement aucun mode CLI « entraînement seulement ».
 
+## Exécution du modèle Wav2Vec2
+
+Pour l'évaluation de Wav2Vec2, lire la procédure au fichier `TO_GET_STARTED.md`.
+
 ## Exécution du modèle Qwen2.5-Omni
 
 ### Configuration
