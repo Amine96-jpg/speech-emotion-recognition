@@ -161,6 +161,13 @@ Sur ICE :
 
 Ce protocole constitue une adaptation du benchmark LISTEN et non une reproduction intégrale du protocole original.
 
+Les prompts LISTEN sont construits dynamiquement par la fonction
+`construire_prompt(exemple)` dans `src/lalm_omni_listen.py`.
+Ils combinent la question du benchmark, les choix de réponses,
+la transcription lorsque la modalité le prévoit et une instruction
+imposant une réponse sous la forme d'une seule lettre, sans explication.
+
+
 ### Analyse des résultats
 
     python src/lalm_omni_analysis.py
