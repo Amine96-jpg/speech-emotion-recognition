@@ -179,6 +179,109 @@ Les résultats sont disponibles dans `results/qwen_omni/` :
 - Analyses LISTEN.
 - Tests statistiques exploratoires avec correction de Bonferroni.
 
+### Installation et téléchargement du modèle
+
+Installer les dépendances du projet dans un environnement Python compatible avec CUDA :
+
+    pip install -r requirements.txt
+
+Les scripts Qwen2.5-Omni utilisent `local_files_only=True`.
+Les poids du modèle doivent donc être téléchargés au préalable :
+
+    hf download Qwen/Qwen2.5-Omni-7B --revision ae9e1690543ffd5c0221dc27f79834d0294cba00
+
+Le téléchargement et les inférences doivent utiliser le même cache Hugging Face.
+
+Les expériences initiales utilisent une limite mémoire GPU de 9 GiB
+avec déchargement partiel sur CPU (24 GiB).
+Les expériences SNR, prompts et few-shot utilisent une limite GPU
+de 36 GiB et ont été exécutées sur un GPU A100 de 40 Go.
+
+Les limites mémoire peuvent être adaptées au matériel disponible.
+
+### Robustesse selon le SNR
+
+Les expériences utilisent les mêmes 820 enregistrements de test
+de CREMA-D et les mêmes paires de bruits non vus.
+
+    for snr in 0 5 10 15 20; do
+        python src/lalm_omni_snr.py --condition unseen --snr "$snr"
+    done
+
+Aucun réentraînement ni ajustement des paramètres du modèle
+n'est effectué entre les différents niveaux de bruit.
+
+Pour les résultats du rapport, le score à 10 dB provient
+de l'évaluation initiale sur les bruits non vus.
+
+### Comparaison des prompts
+
+Quatre variantes sont disponibles dans `configs/omni_prompts/` :
+
+| Prompt | Configuration |
+| --- | --- |
+| P0 | Instruction initiale |
+| P1 | Accent sur les indices acoustiques et prosodiques |
+| P2 | Description des six émotions |
+| P3 | Combinaison de P1 et P2 |
+
+Les quatre prompts sont évalués sur le même sous-ensemble
+de validation de CREMA-D : 180 audios, soit 30 par émotion,
+avec une graine aléatoire fixée à 42.
+
+    python src/lalm_omni_prompt_eval.py --per-class 30
+
+Les résultats sont enregistrés dans :
+
+`results/qwen_omni/prompt_experiments/`
+
+### Évaluation few-shot
+
+Trois configurations sont évaluées :
+
+- 1 exemple par émotion : 6 exemples.
+- 2 exemples par émotion : 12 exemples.
+- 3 exemples par émotion : 18 exemples.
+
+Les exemples proviennent exclusivement de l'ensemble
+d'entraînement de CREMA-D et sont définis dans
+`configs/omni_fewshot_examples.csv`.
+
+L'évaluation utilise les mêmes 180 audios de validation
+que les expériences de prompts, sans modification
+des paramètres du modèle.
+
+Exécuter d'abord l'évaluation des prompts afin de disposer
+du fichier `p0_val_30.csv`, puis :
+
+    python src/lalm_omni_fewshot_eval.py
+
+Les résultats sont enregistrés dans :
+
+`results/qwen_omni/fewshot_experiments/`
+
+### Génération des graphiques
+
+Les graphiques propres à Qwen2.5-Omni peuvent être générés
+à partir des résultats disponibles :
+
+    python src/lalm_omni_plot_robustness.py
+    python src/lalm_omni_plot_ravdess.py
+    python src/lalm_omni_plot_listen.py
+    python src/lalm_omni_plot_snr.py
+    python src/lalm_omni_plot_adaptation.py
+
+Les graphiques comparatifs des trois modèles sont générés avec :
+
+    python src/plot_model_comparison.py
+    python src/plot_snr_comparison.py
+
+Les résultats comparatifs sont disponibles dans
+`results/comparison/`.
+
+Ces scripts de visualisation exploitent les résultats existants
+et ne nécessitent pas de relancer les inférences.
+
 ### Expérimentation complémentaire
 
 Les expérimentations Qwen2-Audio-7B-Instruct sont conservées dans `experiments/qwen_audio/`.
